@@ -8,7 +8,7 @@ The master prompt asks for at least 60 monsters, 100 treasure cards, 50 curses, 
 
 | Type | In the game | Target |
 | --- | --- | --- |
-| Monsters | 60 | 60 |
+| Monsters | 67 | 60 |
 | Treasure (items) | 111 | 100 |
 | Treasure (action cards) | 42 | 40 |
 | Curses | 54 | 50 |
@@ -40,12 +40,14 @@ Copies in the deck by rarity: common ×2, uncommon ×1, rare ×1, epic ×1, lege
 | Passive-Aggressive Fridge | 3 | 1 | 1 | common | Escaping is harder. Bad Stuff: discard 1 cards. |
 | Goblin Bouncer | 3 | 1 | 1 | common | +2 if any combatant wears magic. Bad Stuff: lose 1 item(s). |
 | Wizard Apprentice Stuck In A Loop | 3 | 1 | 1 | common | Fleeing costs 1 gold. Bad Stuff: You start repeating yourself. |
+| Open-Chested Greeter | 3 | 1 | 1 | common | Undead. Escaping is harder. Bad Stuff: lose 2 gold. |
 | The Tax Collector | 4 | 1 | 2 | uncommon | Fleeing costs 1 gold. Bad Stuff: lose 4 gold. |
 | Goblin Insurance Adjuster | 4 | 1 | 1 | common | -3 against Goblins. Fleeing costs 2 gold. |
 | Cursed Vending Machine | 4 | 1 | 2 | common | +2 if any combatant wears metal. Bad Stuff: Misidentified As A Chicken. |
 | Swamp Lawyer | 4 | 1 | 2 | common | Fleeing costs 2 gold. Bad Stuff: lose 4 gold. |
 | Cranky Fountain Gargoyle | 4 | 1 | 1 | common | +2 if you wield no weapon. Bad Stuff: lose 1 level(s). |
 | Karaoke Banshee | 4 | 1 | 2 | uncommon | Undead. -2 against Bards. Bad Stuff: lose 1 level(s). |
+| Spider With A Disappointed Human Face | 4 | 1 | 1 | common | Escaping is harder. -2 against Bards (it only wants to be understood). |
 | Cave Troll Sommelier | 5 | 1 | 2 | common | -2 against Bards (he loves music). Bad Stuff: loses you an item. |
 | The Angry Mimic | 5 | 1 | 2 | uncommon | Your best item counts for nothing. Bad Stuff: loses you an item. |
 | Gargoyle HOA President | 5 | 1 | 2 | uncommon | Fleeing costs 2 gold (fines). Bad Stuff: lose 5 gold. |
@@ -54,6 +56,8 @@ Copies in the deck by rarity: common ×2, uncommon ×1, rare ×1, epic ×1, lege
 | Toll Troll | 5 | 1 | 2 | common | Fleeing costs 3 gold. Bad Stuff: lose 5 gold. |
 | Judgmental Scarecrow | 5 | 1 | 2 | uncommon | Undead. +2 against heroes of Level 4 or higher. Bad Stuff: Mistaken for a chicken, finally. |
 | Meringue Golem | 5 | 1 | 2 | common | +2 if any combatant wears magic. Bad Stuff: lose 1 item(s). |
+| Lanky Drowned Intern | 5 | 1 | 2 | common | Undead. +2 if you wield no weapon. Bad Stuff: lose an item. |
+| Uninitialised Paperwork | 5 | 1 | 2 | common | Escaping is harder. Bad Stuff: discard 2 cards. |
 | The Undead Landlord | 6 | 1 | 2 | rare | Undead. Fleeing costs 3 gold (rent). |
 | Rust Golem | 6 | 1 | 2 | common | +2 if any combatant wears metal. Bad Stuff: lose 2 items. |
 | Ogre Karaoke Host | 6 | 1 | 2 | common | Escaping is harder. Bad Stuff: discard 2 cards. |
@@ -62,11 +66,13 @@ Copies in the deck by rarity: common ×2, uncommon ×1, rare ×1, epic ×1, lege
 | Cube Of Gelatinous Regret | 6 | 1 | 2 | common | +1 per item you have equipped. Bad Stuff: lose 1 item(s). |
 | Spider Who Does Knitting | 6 | 1 | 2 | common | +3 against Fairys. Bad Stuff: lose 2 item(s). |
 | Ogre Sous-Chef | 6 | 1 | 2 | common | +3 against Halflings. Bad Stuff: lose 1 level(s). |
+| Armoured Guard With A Second Mouth | 6 | 1 | 2 | uncommon | +2 if any combatant wears metal. Fleeing costs 1 gold. |
 | Karen the Banshee | 7 | 1 | 2 | uncommon | Undead. Escaping is harder. Bad Stuff: lose a level. |
 | Dreadful Knight Of The Table | 7 | 1 | 2 | uncommon | Undead. +2 if any combatant wears metal. Bad Stuff: lose 2 item(s). |
 | Wraith Of Wasted Potential | 7 | 1 | 2 | uncommon | Undead. Your best item counts for nothing. Bad Stuff: lose 1 level(s). |
 | Minotaur Maze Salesman | 7 | 1 | 3 | common | Escaping is much harder. Bad Stuff: lose 6 gold. |
 | Beholder Referee | 7 | 1 | 2 | uncommon | Your best item counts for nothing. Bad Stuff: lose 1 item(s). |
+| Floating Eye From HR | 7 | 1 | 2 | rare | +1 per item you have equipped. Your best item counts for nothing. |
 | Lich Mid-Manager | 8 | 2 | 3 | rare | Undead. Your best item counts for nothing. |
 | Sewer Dragon | 8 | 2 | 3 | epic | +3 if any combatant wears metal. Bad Stuff: lose 2 levels. |
 | Chimera Committee | 8 | 2 | 3 | rare | +2 against heroes of Level 5 or higher. Escaping is harder. Bad Stuff: discard 3 cards. |
@@ -76,6 +82,7 @@ Copies in the deck by rarity: common ×2, uncommon ×1, rare ×1, epic ×1, lege
 | Dragon In A Trench Coat | 9 | 2 | 3 | epic | Escaping is harder. +1 vs metal. |
 | Fire Giant Barbecue Guy | 9 | 2 | 3 | epic | +3 if any combatant wears metal. Bad Stuff: lose 2 level(s). |
 | Reaper Of Overdue Forms | 9 | 2 | 3 | epic | Undead. Escaping is much harder. Bad Stuff: discard 3 cards. |
+| Tentacle-Faced Regional Manager | 9 | 2 | 3 | epic | Undead. +2 if any combatant wears magic. Escaping is much harder. |
 | The Goblin King | 10 | 2 | 4 | legendary | -4 against Goblins (they know the secret handshake). Bad Stuff: lose all equipment. |
 | Tarrasque Toddler | 10 | 2 | 4 | legendary | +3 against heroes of Level 6 or higher. Bad Stuff: lose 2 level(s). |
 | Archlich Influencer | 11 | 2 | 4 | legendary | Undead. +3 if any combatant wears magic. Bad Stuff: lose 3 item(s). |

@@ -31,7 +31,7 @@ npm run catalog           # regenerate docs/CARD_CATALOG.md
 | Deterministic, seeded rules engine, server-authoritative by design | Accounts and persistent profiles, ranked play, chat and emotes |
 | Full turn loop: door, look for trouble, loot, charity | Match history survives restarts, skill-based matchmaking |
 | Combat with a shown strength sum, helpers and bribes, sabotage window, escape rolls and Bad Stuff | Events and special encounters, secret objectives, counter cards |
-| 60 monsters, 111 items, 54 curses, 42 action cards, 31 events, 10 races, 8 classes (every master-prompt card target met) | The rest of the card list (see [CARD_CATALOG](docs/CARD_CATALOG.md)) |
+| 67 monsters, 111 items, 54 curses, 42 action cards, 31 events, 10 races, 8 classes (every master-prompt card target met) | The rest of the card list (see [CARD_CATALOG](docs/CARD_CATALOG.md)) |
 | Hidden information: each seat only receives `viewFor(state, seat)` | Hand-made card art, music, drag and drop |
 | 3 bot personalities that use the same engine rules as a human | 2 more personalities, game modes (Chaos, Custom, Solo) |
 | Cartoon table, procedural card doodles, comic reaction bursts, synthesized sound, Quick Crawl mode (Level 7, +1 level per win) |
