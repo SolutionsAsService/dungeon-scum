@@ -1,0 +1,221 @@
+// Browser table for the first slice: you (seat p1) against bots, all running the same engine a server would.
+// The UI only ever reads viewFor(): opponents' hands and the decks stay hidden, exactly as over a network.
+import { apply, awaiting, createGame, viewFor, BUY_COST } from '../engine/game.ts';
+import type { GameView } from '../engine/game.ts';
+import { PERSONALITIES, chooseAction, chooseOffer } from '../engine/ai.ts';
+import { RACES, CLASSES } from '../engine/cards.ts';
+import { handLimit, heroSide, monsterSide, escapeTarget } from '../engine/rules.ts';
+import type { Action, Card, GameState } from '../engine/types.ts';
+
+const ME = 'p1';
+const app = document.getElementById('app')!;
+let game: GameState | null = null;
+let selected: string | null = null;
+let give = new Set<string>();
+let holdKey = '';
+let offeredSerial = 0;
+let busy = false;
+let helpPrice = 0;
+let artIds = new Set<string>();
+fetch('art/manifest.json').then((r) => (r.ok ? r.json() : [])).then((ids: string[]) => { artIds = new Set(ids); if (game) render(); }).catch(() => {});
+
+const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+const persona = (id: string) => PERSONALITIES[(Number(id.slice(1)) - 2 + PERSONALITIES.length) % PERSONALITIES.length];
+const isBot = (id: string) => id !== ME;
+
+function tryApply(a: Action): { ok: boolean; error?: string } {
+  const r = apply(game!, a);
+  return r.ok ? { ok: true } : { ok: false, error: r.error };
+}
+function act(a: Action): void {
+  const r = apply(game!, a);
+  if (!r.ok) { flash(r.error); return; }
+  game = r.state;
+  selected = null;
+  give.clear();
+  render();
+  void drive();
+}
+function flash(msg: string): void {
+  const el = document.getElementById('flash');
+  if (el) { el.textContent = msg; setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 3500); }
+}
+
+// ---- bot driver: bots act one step at a time; the human is waited for and consulted at key moments ----
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+async function drive(): Promise<void> {
+  if (busy) return;
+  busy = true;
+  try {
+    for (let guard = 0; guard < 2000 && game && game.phase !== 'over'; guard++) {
+      const s = game;
+      if (s.combat?.stage === 'fight' && offeredSerial !== s.combat.serial) {
+        offeredSerial = s.combat.serial;
+        for (const p of s.players.filter((p) => isBot(p.id))) {
+          const o = chooseOffer(game!, p.id, persona(p.id));
+          if (o) { const r = apply(game!, o); if (r.ok) game = r.state; }
+        }
+        render();
+        continue;
+      }
+      const wait = awaiting(s);
+      const bots = wait.filter(isBot);
+      const hero = s.players[s.active];
+      // Pause when a bot is about to fight or flee so the human can offer help or sabotage.
+      const key = s.combat ? `${s.combat.serial}:${s.combat.stage}` : '';
+      if (s.combat && isBot(hero.id) && (s.combat.stage === 'fight' || s.combat.stage === 'flee') && holdKey !== key) { render(); return; }
+      if (!bots.length) { render(); return; }
+      await sleep(s.combat ? 700 : 450);
+      if (game !== s) continue; // the human acted meanwhile
+      const r = apply(game, chooseAction(game, bots[0], persona(bots[0])));
+      if (!r.ok) { console.error('bot refused:', r.error); return; }
+      game = r.state;
+      render();
+    }
+  } finally { busy = false; render(); }
+}
+
+// ---- rendering -------------------------------------------------------------------------------
+const GLYPH: Record<string, string> = { weapon: '⚔️', armor: '🛡️', head: '👑', feet: '🥾', trinket: '💍', monster: '👹', curse: '☠️', race: '🧬', class: '📜', action: '⚡', gold: '🪙' };
+function glyph(c: Card): string {
+  if (c.kind === 'item') return GLYPH[c.slot];
+  if (c.kind === 'monster') return c.tags.includes('undead') ? '💀' : c.tags.includes('dragon') ? '🐉' : c.tags.includes('goblinoid') ? '👺' : c.tags.includes('bureaucrat') ? '🗂️' : GLYPH.monster;
+  return GLYPH[c.kind];
+}
+function cardHtml(c: Card, extra = ''): string {
+  const num = c.kind === 'monster' ? c.level : c.kind === 'item' ? `+${c.bonus}` : '';
+  const kind = c.kind === 'item' ? c.slot : c.kind;
+  // Contributors: add web/art/<card-id>.svg and list the id in web/art/manifest.json; it replaces the glyph below.
+  return `<div class="card kind-${c.kind} rarity-${c.rarity} ${selected === c.uid ? 'sel' : ''} ${give.has(c.uid) ? 'give' : ''} ${extra}" data-uid="${esc(c.uid)}" title="${esc(c.name)}">
+    ${num !== '' ? `<div class="n">${num}</div>` : ''}<div class="t">${esc(c.name)}</div><div class="k">${esc(kind)} · ${esc(c.rarity)}</div>
+    <div class="art"><span>${glyph(c)}</span>${artIds.has(c.id) ? `<img src="art/${esc(c.id)}.svg" alt="" style="position:absolute;inset:0">` : ''}</div>
+    <div class="x">${esc(c.text)}</div></div>`;
+}
+function sumHtml(title: string, b: { total: number; lines: { label: string; value: number }[] }, cls = ''): string {
+  return `<div class="sum"><div>${esc(title)}</div><div class="total ${cls}">${b.total}</div>${b.lines.filter((l) => l.value !== 0 || l.label.includes('(')).map((l) => `<div class="l"><span>${esc(l.label)}</span><span class="${l.value < 0 ? 'neg' : 'pos'}">${l.value > 0 ? '+' : ''}${l.value}</span></div>`).join('')}</div>`;
+}
+
+function seatHtml(p: GameView['players'][number], v: GameView): string {
+  const rc = p.race ? RACES[p.race].name : 'No race', cl = p.cls ? CLASSES[p.cls].name : 'No class';
+  return `<div class="seat ${v.players[v.active].id === p.id ? 'active' : ''} ${p.id === ME ? 'me' : ''}">
+    <h3><span>${esc(p.name)}${p.id === ME ? ' (you)' : ''}</span><span>Lv ${p.level}</span></h3>
+    <div class="sub">${rc} · ${cl} · 🪙${p.gold} · 🃏${p.handCount}</div>
+    <div>${p.equipped.map((i) => `<span class="chip" title="${esc(i.text)}">${esc(i.name)} +${i.bonus}</span>`).join('')}${p.curses.map((c) => `<span class="chip curse" title="${esc(c.name)}">☠ ${esc(c.name)}${c.turnsLeft !== undefined ? ` (${c.turnsLeft})` : ''}</span>`).join('')}</div></div>`;
+}
+
+function candidates(c: Card, v: GameView): { label: string; a: Action }[] {
+  const out: { label: string; a: Action }[] = [];
+  const others = v.players.filter((p) => p.id !== ME);
+  if (c.kind === 'item') out.push({ label: 'Equip', a: { type: 'equip', player: ME, cardId: c.uid } });
+  if (c.kind === 'race' || c.kind === 'class') out.push({ label: `Become ${c.name}`, a: { type: 'setIdentity', player: ME, cardId: c.uid } });
+  if (c.kind === 'monster') {
+    out.push({ label: 'Look for trouble', a: { type: 'lookForTrouble', player: ME, cardId: c.uid } });
+    out.push({ label: 'Add to the fight', a: { type: 'addMonster', player: ME, cardId: c.uid } });
+  }
+  if (c.kind === 'curse') for (const o of others) out.push({ label: `Curse ${o.name}`, a: { type: 'playCurse', player: ME, cardId: c.uid, target: o.id } });
+  if (c.kind === 'action') {
+    if (c.effect.type === 'steal') for (const o of others) out.push({ label: `Steal from ${o.name}`, a: { type: 'playAction', player: ME, cardId: c.uid, target: o.id } });
+    else out.push({ label: 'Play', a: { type: 'playAction', player: ME, cardId: c.uid } });
+  }
+  return out;
+}
+
+function render(): void {
+  if (!game) { renderSetup(); return; }
+  const v = viewFor(game, ME);
+  const me = v.players.find((p) => p.id === ME)!;
+  const hero = v.players[v.active];
+  const wait = awaiting(game);
+  const myTurn = hero.id === ME;
+  const c = v.combat;
+  const sel = me.hand.find((x) => x.uid === selected) ?? me.equipped.find((x) => x.uid === selected);
+  const excess = me.hand.length - handLimit(game.players[0]);
+
+  // centre
+  let centre = '';
+  if (c) {
+    const h = heroSide(game, c), m = monsterSide(game, c);
+    const winning = h.total > m.total;
+    const stage = c.stage === 'fight' ? 'The fight is on: boost, recruit help, or sabotage.' : c.stage === 'response' ? 'Response window: everyone may pass or play a card.' : 'The hero lost and must flee!';
+    centre = `<h2>${esc(hero.name)} fights — ${esc(stage)}</h2>
+      <div class="fightrow">${c.monsters.map((m) => cardHtml(m as Card)).join('')}
+      ${sumHtml(`${hero.name}${c.helper ? ' + ' + v.players.find((p) => p.id === c.helper!.id)!.name : ''}`, h, winning ? 'win' : 'lose')}
+      ${sumHtml('The dungeon', m, winning ? '' : 'win')}</div>
+      <div class="hint">${c.helper ? `Helper: ${esc(v.players.find((p) => p.id === c.helper!.id)!.name)} for ${c.helper.price} treasure(s). ` : ''}${c.proposal ? `Offer pending from ${esc(v.players.find((p) => p.id === c.proposal!.id)!.name)} (${c.proposal.price} treasure(s)). ` : ''}${winning ? 'Hero is winning.' : 'Ties go to the dungeon.'}${c.stage === 'flee' ? ` Escape needs a ${escapeTarget(game, c)}+ on a d6.` : ''}</div>`;
+  } else {
+    centre = `<h2>${esc(hero.name)}'s turn ${v.turnNumber}</h2><div class="hint">${({ door: 'Waiting to open the door.', postDoor: 'A quiet room. Look for trouble with a monster from your hand, or loot the room.', charity: 'End of turn.', over: 'Game over.' } as Record<string, string>)[v.phase] ?? ''}</div>`;
+  }
+  // primary actions
+  const btn = (label: string, a: Action, cls = '') => `<button class="${cls}" data-act='${esc(JSON.stringify(a))}' ${tryApply(a).ok ? '' : 'disabled'}>${esc(label)}</button>`;
+  let bar = '';
+  if (v.phase === 'door' && myTurn) bar = btn('🚪 Open the door', { type: 'openDoor', player: ME }, 'big');
+  else if (v.phase === 'postDoor' && myTurn) bar = btn('Loot the room (draw a card)', { type: 'lootRoom', player: ME }) + btn('End turn', { type: 'endTurn', player: ME }, 'alt');
+  else if (v.phase === 'charity' && myTurn) bar = excess > 0
+    ? `<span class="hint" style="color:var(--parch)">Hand limit ${handLimit(game.players[0])}: click cards to mark ${excess} to give away.</span><button data-give="1" ${give.size >= 1 && give.size <= excess ? '' : 'disabled'}>Give ${give.size} card(s) to the lowest-level player</button>`
+    : btn('End turn', { type: 'endTurn', player: ME }, 'big');
+  else if (c?.stage === 'fight' && myTurn) bar = c.proposal ? btn('Accept help', { type: 'answerHelp', player: ME, accept: true }) + btn('Decline', { type: 'answerHelp', player: ME, accept: false }, 'alt') : btn('⚔️ Ready — fight!', { type: 'ready', player: ME }, 'big');
+  else if (c?.stage === 'fight' && !myTurn) {
+    const total = c.monsters.reduce((n, m) => n + m.rewardTreasures, 0);
+    bar = `<span class="hint" style="color:var(--parch)">Help ${esc(hero.name)} for</span><select id="price">${Array.from({ length: total + 1 }, (_, i) => `<option value="${i}" ${i === helpPrice ? 'selected' : ''}>${i} treasure(s)</option>`).join('')}</select><button data-offer="1">Offer help</button>${isBot(hero.id) ? '<button class="alt" data-hold="1">Let the fight proceed ▶</button>' : ''}`;
+  }
+  else if (c?.stage === 'response' && wait.includes(ME)) bar = btn('Pass', { type: 'pass', player: ME }, 'big');
+  else if (c?.stage === 'response') bar = '<span class="hint">Waiting for the table…</span>';
+  else if (c?.stage === 'flee' && myTurn) bar = btn('🎲 Roll to escape', { type: 'rollEscape', player: ME }, 'big');
+  else if (c?.stage === 'flee') bar = '<button class="alt" data-hold="1">Watch the escape roll ▶</button>';
+  else if (!myTurn && !c) bar = '<span class="hint">Waiting for the bots…</span>';
+
+  const detail = sel ? `<div class="panel detail"><h3>${esc(sel.name)}</h3><div class="k">${esc(sel.kind)} · ${esc(sel.rarity)}</div><div>${esc(sel.text)}</div><div class="flavor">${esc(sel.flavor)}</div>
+      <div class="btns">${me.equipped.some((i) => i.uid === sel.uid) ? btn('Unequip', { type: 'unequip', player: ME, cardId: sel.uid }) : candidates(sel, v).map((x) => btn(x.label, x.a)).join('')}
+      ${excess > 0 && v.phase !== 'door' && myTurn && me.hand.includes(sel) ? `<button class="alt" data-togglegive="${esc(sel.uid)}">${give.has(sel.uid) ? 'Keep' : 'Mark to give away'}</button>` : ''}</div></div>` : '<div class="panel detail hint">Click a card to see what you can do with it.</div>';
+
+  app.innerHTML = `<div class="table">
+    <div class="top"><div><b>DUNGEON SCUM</b> · first slice</div><div class="meta"><span>Door ${v.doorDeckCount} · Treasure ${v.treasureDeckCount}</span><span title="Type this seed on the setup screen to replay the same deal">Seed ${game.seed}</span><span>Turn ${v.turnNumber}</span><button class="alt" data-restart="1">New game</button></div></div>
+    <div class="main"><div class="opps">${v.players.filter((p) => p.id !== ME).map((p) => seatHtml(p, v)).join('')}</div>
+      <div class="center">${centre}<div class="actions">${bar}</div><div id="flash" class="hint"></div></div>
+      <div class="mine">${seatHtml(me, v)}<div>${me.equipped.map((i) => `<span class="chip" data-uid="${esc(i.uid)}" style="cursor:pointer">${esc(i.name)} +${i.bonus}</span>`).join('') || '<span class="hint">No equipment.</span>'}</div>
+        ${me.gold >= BUY_COST && myTurn && ['door', 'postDoor', 'charity'].includes(v.phase) ? btn(`Buy a level (${BUY_COST} gold)`, { type: 'buyLevel', player: ME }) : ''}</div>
+      <div class="hand">${me.hand.map((x) => cardHtml(x)).join('') || '<span class="hint" style="color:var(--parch)">Your hand is empty.</span>'}</div></div>
+    <div class="side">${detail}<div class="panel log">${v.log.slice(-40).map((l) => `<div>${esc(l)}</div>`).join('')}</div></div></div>
+    ${v.phase === 'over' ? `<div class="overlay"><div class="box"><h1>${esc(v.players.find((p) => p.id === v.winner)!.name)} wins!</h1><p>First to Level 10 by beating a monster.</p><button class="big" data-restart="1">Play again</button></div></div>` : ''}`;
+  const log = app.querySelector('.log'); if (log) log.scrollTop = log.scrollHeight;
+}
+
+function renderSetup(): void {
+  app.innerHTML = `<div class="setup"><h1>DUNGEON SCUM</h1><p>Open the door. Beat the monster. Betray your friends. First to <b>Level 10</b> — by beating a monster — wins.</p>
+    <p><i>First slice: you against bots at a shared table. Real multiplayer is the next big thing to build — see CONTRIBUTING.md.</i></p>
+    <label>Your name <input id="name" value="Adventurer" maxlength="16"></label>
+    <label>Bots <select id="bots"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></label>
+    <label>Seed (blank = random) <input id="seed" placeholder="e.g. 42"></label>
+    <button class="big" id="start">Enter the dungeon</button></div>`;
+}
+
+function start(): void {
+  const name = (document.getElementById('name') as HTMLInputElement).value.trim() || 'Adventurer';
+  const bots = Number((document.getElementById('bots') as HTMLSelectElement).value);
+  const seedRaw = (document.getElementById('seed') as HTMLInputElement).value.trim();
+  const seed = seedRaw ? Number(seedRaw) || 1 : Math.floor(Math.random() * 2 ** 31);
+  game = createGame({ seed, names: [name, ...Array.from({ length: bots }, (_, i) => PERSONALITIES[i % PERSONALITIES.length].name)] });
+  holdKey = ''; offeredSerial = 0; selected = null; give.clear();
+  render();
+  void drive();
+}
+
+app.addEventListener('click', (e) => {
+  const t = e.target as HTMLElement;
+  if (t.closest('#start')) return start();
+  if (t.closest('[data-restart]')) { game = null; return render(); }
+  const b = t.closest('button') as HTMLButtonElement | null;
+  if (b?.dataset.act) return act(JSON.parse(b.dataset.act));
+  if (b?.dataset.give) return act({ type: 'charity', player: ME, cardIds: [...give] });
+  if (b?.dataset.togglegive) { const u = b.dataset.togglegive; give.has(u) ? give.delete(u) : give.add(u); return render(); }
+  if (b?.dataset.offer) { const price = Number((document.getElementById('price') as HTMLSelectElement).value); helpPrice = price; return act({ type: 'proposeHelp', player: ME, price }); }
+  if (b?.dataset.hold && game?.combat) { holdKey = `${game.combat.serial}:${game.combat.stage}`; render(); return void drive(); }
+  const card = t.closest('[data-uid]') as HTMLElement | null;
+  if (card && game) {
+    const uid = card.dataset.uid!;
+    selected = selected === uid ? null : uid;
+    render();
+  }
+});
+
+render();

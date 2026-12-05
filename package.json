@@ -1,0 +1,15 @@
+{
+  "name": "dungeon-scum",
+  "version": "0.1.0",
+  "description": "A community-built, open-source multiplayer fantasy dungeon card game for the browser.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.ts",
+    "simulate": "node scripts/simulate.ts",
+    "catalog": "node scripts/gen-catalog.ts"
+  }
+}
