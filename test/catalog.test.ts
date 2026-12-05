@@ -1,9 +1,9 @@
 // Guards for card contributors: a bad card should fail here with a clear message, not deep inside a game.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ACTIONS, CURSES, GOLD, ITEMS, MONSTERS, RACE_CARDS, CLASS_CARDS, buildDoorDeck, buildTreasureDeck } from '../engine/cards.ts';
+import { ACTIONS, CURSES, EVENTS, GOLD, ITEMS, MONSTERS, RACE_CARDS, CLASS_CARDS, buildDoorDeck, buildTreasureDeck } from '../engine/cards.ts';
 
-const all = [...MONSTERS, ...CURSES, ...ITEMS, ...ACTIONS, ...GOLD, ...RACE_CARDS, ...CLASS_CARDS];
+const all = [...MONSTERS, ...CURSES, ...EVENTS, ...ITEMS, ...ACTIONS, ...GOLD, ...RACE_CARDS, ...CLASS_CARDS];
 
 test('card ids are unique, kebab-case, and every card has a name, rules text and flavor', () => {
   const ids = all.map((c) => c.id);

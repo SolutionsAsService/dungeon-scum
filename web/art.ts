@@ -121,8 +121,16 @@ function badgeArt(c: Extract<Card, { kind: 'race' | 'class' }>): string {
   return wrap(`${face}<path d="M30 42l-14 -16l20 6z" fill="${col}"/><path d="M90 42l14 -16l-20 6z" fill="${col}"/>`);
 }
 
+function eventArt(c: Extract<Card, { kind: 'event' }>): string {
+  const r = rng(hash(c.id));
+  let bolt = '';
+  for (let i = 0; i < 12; i++) bolt += `<circle cx="${f(10 + r() * 100)}" cy="${f(8 + r() * 74)}" r="${f(1.5 + r() * 2.5)}" fill="#fff" stroke="none"/>`;
+  return wrap(`${bolt}<path d="M70 4L36 50h22l-10 36l42 -50H66z" fill="#ffcf33"/>`);
+}
+
 export function cardArt(c: Card): string {
   switch (c.kind) {
+    case 'event': return eventArt(c);
     case 'monster': return monsterArt(c);
     case 'item': return itemArt(c);
     case 'curse': return curseArt(c);

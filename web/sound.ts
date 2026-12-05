@@ -41,6 +41,7 @@ export function toggleMute(): boolean {
 
 /** Cartoon word, colour and sound for a log line, or null if it is not exciting enough. */
 export function reactionFor(line: string): { word: string; kind: 'good' | 'bad' | 'neutral'; sound: Sfx } | null {
+  if (/^EVENT: /.test(line)) return { word: 'EVENT!', kind: 'neutral', sound: 'boing' };
   if (/reaches Level \d+ and wins/.test(line)) return { word: 'VICTORY!', kind: 'good', sound: 'fanfare' };
   if (/ wins \d+ to \d+!/.test(line)) return { word: 'POW!', kind: 'good', sound: 'win' };
   if (/and escapes!/.test(line)) return { word: 'WHEW!', kind: 'good', sound: 'escape' };

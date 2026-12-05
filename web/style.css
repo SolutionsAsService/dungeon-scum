@@ -76,7 +76,7 @@ input, select { font-size:16px; min-height:44px; padding:.3rem .6rem; border:3px
 .hand { display:flex; gap:.2rem; overflow-x:auto; padding:1.2rem .5rem 1rem; align-items:flex-end; min-height:290px; -webkit-overflow-scrolling:touch; }
 .card { --kc:var(--folk); position:relative; flex:0 0 auto; width:154px; height:252px; background:var(--cream); border:4px solid var(--ink); border-radius:18px; display:flex; flex-direction:column; color:var(--ink); cursor:pointer; box-shadow:var(--shadow); overflow:hidden; transition:transform .15s; margin-right:-6px; transform:rotate(var(--tilt,0deg)); animation: deal .35s cubic-bezier(.2,1.6,.4,1) both; }
 .card:nth-child(odd) { --tilt:-2deg; } .card:nth-child(even) { --tilt:1.6deg; } .card:nth-child(3n) { --tilt:3deg; }
-.card.kind-monster { --kc:var(--monster); } .card.kind-curse { --kc:var(--curse); } .card.kind-item { --kc:var(--item); } .card.kind-action { --kc:var(--action); } .card.kind-race, .card.kind-class { --kc:var(--folk); }
+.card.kind-monster { --kc:var(--monster); } .card.kind-curse { --kc:var(--curse); } .card.kind-item { --kc:var(--item); } .card.kind-action { --kc:var(--action); } .card.kind-race, .card.kind-class { --kc:var(--folk); } .card.kind-event { --kc:var(--torch); }
 .card .t { background:var(--kc); border-bottom:4px solid var(--ink); padding:.25rem .5rem .2rem; font-size:.95rem; font-weight:900; line-height:1.05; min-height:2.6rem; display:flex; align-items:center; padding-right:2.2rem; }
 .card .art { flex:1 1 0; min-height:70px; background:radial-gradient(circle at 50% 60%, #fff 0, var(--cream2) 70%); border-bottom:4px solid var(--ink); display:flex; align-items:center; justify-content:center; position:relative; }
 .card .art svg { width:100%; height:100%; } .card .art img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
@@ -117,3 +117,5 @@ input, select { font-size:16px; min-height:44px; padding:.3rem .6rem; border:3px
 
 .mine .hint { background:var(--cream); border:3px solid var(--ink); border-radius:999px; padding:.15rem .8rem; color:var(--ink); text-shadow:none; }
 .hand { -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent); mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent); }
+
+.rule { background:var(--torch); color:var(--ink); border:3px solid var(--ink); border-radius:14px; padding:.2rem .8rem; font-weight:900; box-shadow:3px 3px 0 var(--ink); align-self:flex-start; }

@@ -50,6 +50,19 @@ function tidy(s: GameState, p: Player): Action | null {
     const lost = swap.reduce((n, x) => n + x.bonus + x.fleeBonus * 0.5, 0);
     if (it.bonus + it.fleeBonus * 0.5 > lost) return { type: 'equip', player: p.id, cardId: it.uid };
   }
+  for (const c of p.hand) {
+    if (c.kind !== 'action') continue;
+    if (c.effect.type === 'draw') return { type: 'playAction', player: p.id, cardId: c.uid };
+    if (c.effect.type === 'cleanse' && p.curses.length) return { type: 'playAction', player: p.id, cardId: c.uid };
+    if (c.effect.type === 'goldSteal') {
+      const rich = s.players.filter((q) => q.id !== p.id && q.gold >= 2).sort((a, b) => b.gold - a.gold)[0];
+      if (rich) return { type: 'playAction', player: p.id, cardId: c.uid, target: rich.id };
+    }
+    if (c.effect.type === 'steal') {
+      const full = s.players.filter((q) => q.id !== p.id && q.hand.length >= 4).sort((a, b) => b.hand.length - a.hand.length)[0];
+      if (full) return { type: 'playAction', player: p.id, cardId: c.uid, target: full.id };
+    }
+  }
   if (p.gold >= BUY_COST && p.level < s.winLevel - 1) return { type: 'buyLevel', player: p.id };
   return null;
 }

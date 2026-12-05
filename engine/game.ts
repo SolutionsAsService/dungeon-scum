@@ -33,7 +33,7 @@ export function createGame(opts: { seed: number; names: string[]; winLevel?: num
   if (opts.names.length < 2 || opts.names.length > 6) throw new Error('2 to 6 players');
   const d: GameState = {
     seed: opts.seed, rng: opts.seed >>> 0, winLevel: opts.winLevel ?? MAX_LEVEL, turnNumber: 1, active: 0, phase: 'door', players: [],
-    doorDeck: [], treasureDeck: [], doorDiscard: [], treasureDiscard: [], combat: null, combatSerial: 0, winner: null, log: [],
+    doorDeck: [], treasureDeck: [], doorDiscard: [], treasureDiscard: [], combat: null, rule: null, combatSerial: 0, winner: null, log: [],
   };
   d.doorDeck = shuffle(d, buildDoorDeck());
   d.treasureDeck = shuffle(d, buildTreasureDeck());
@@ -93,7 +93,7 @@ function applyCurse(d: GameState, target: Player, effect: CurseEffect, name: str
       log(d, `${target.name} discards up to ${effect.n} cards (${name}).`);
       break;
     }
-    case 'combatPenalty': target.curses.push({ name, effect, turnsLeft: effect.turns }); log(d, `${target.name} suffers ${name}.`); break;
+    case 'combatPenalty': case 'fleePenalty': target.curses.push({ name, effect, turnsLeft: effect.turns }); log(d, `${target.name} suffers ${name}.`); break;
     case 'weaponSpoon': case 'chicken': case 'itching':
       { // these wear off after 3 of the target's own turns, so nobody is stuck at the bottom forever
         const have = target.curses.find((c) => c.effect.type === effect.type);
@@ -101,6 +101,26 @@ function applyCurse(d: GameState, target: Player, effect: CurseEffect, name: str
       }
       log(d, `${target.name} suffers ${name}.`);
       break;
+  }
+}
+
+function pickWho(d: GameState, who: 'all' | 'active' | 'lowest' | 'highest'): Player[] {
+  if (who === 'all') return d.players;
+  if (who === 'active') return [d.players[d.active]];
+  const by = d.players.reduce((a, b) => (who === 'lowest' ? (b.level < a.level ? b : a) : b.level > a.level ? b : a));
+  return [by];
+}
+
+function applyEvent(d: GameState, card: Extract<Card, { kind: 'event' }>): void {
+  const e = card.effect;
+  log(d, `EVENT: ${card.name}! ${card.text}`);
+  if (e.type === 'rule') { d.rule = { name: card.name, rule: e.rule }; return; }
+  for (const p of pickWho(d, e.who)) {
+    if (e.type === 'gold') p.gold = Math.max(0, p.gold + e.n);
+    else if (e.type === 'draw') for (let i = 0; i < e.n; i++) dealTo(d, p, 'treasure');
+    else if (e.type === 'level') setLevel(d, p, Math.min(p.level + e.n, e.n > 0 ? d.winLevel - 1 : d.winLevel), d.winLevel);
+    else if (e.type === 'discard') applyCurse(d, p, { type: 'discardHand', n: e.n }, card.name);
+    else if (e.type === 'curse') applyCurse(d, p, e.effect, card.name);
   }
 }
 
@@ -140,7 +160,7 @@ function resolveCombat(d: GameState): void {
   const h = heroSide(d, c).total, m = monsterSide(d, c).total;
   if (heroWins(d, c)) {
     const levels = c.monsters.reduce((n, x) => n + x.rewardLevels, 0) + (d.winLevel < MAX_LEVEL ? 1 : 0); // Quick Crawl: every win is worth an extra level
-    const treasures = c.monsters.reduce((n, x) => n + x.rewardTreasures, 0);
+    const treasures = c.monsters.reduce((n, x) => n + x.rewardTreasures, 0) * (d.rule?.rule.kind === 'treasureDouble' ? 2 : 1);
     log(d, `${hero.name} wins ${h} to ${m}! +${levels} level(s), ${treasures} treasure(s).`);
     setLevel(d, hero, hero.level + levels, d.winLevel);
     let forHero = treasures;
@@ -189,6 +209,7 @@ export function apply(state: GameState, a: Action): Result {
       d.phase = 'postDoor';
       if (!card) { log(d, 'The door deck is empty.'); break; }
       if (card.kind === 'monster') startCombat(d, card);
+      else if (card.kind === 'event') { applyEvent(d, card); discardCard(d, card); }
       else if (card.kind === 'curse') { log(d, `${p.name} opens the door: ${card.name}!`); applyCurse(d, p, card.effect, card.name); discardCard(d, card); }
       else { p.hand.push(card); log(d, `${p.name} opens the door and finds ${card.name}.`); }
       break;
@@ -272,6 +293,13 @@ export function apply(state: GameState, a: Action): Result {
       } else if (e.type === 'level') {
         if (p.level >= d.winLevel - 1) return err('The last level must be won in combat');
         p.level++;
+      } else if (e.type === 'draw') {
+        for (let i = 0; i < e.n; i++) dealTo(d, p, 'treasure');
+      } else if (e.type === 'goldSteal') {
+        const t = d.players.find((x) => x.id === a.target);
+        if (!t || t.id === p.id || t.gold < 1) return err('Pick another player who has gold');
+        const n = Math.min(e.n, t.gold); t.gold -= n; p.gold += n;
+        log(d, `${p.name} takes ${n} gold from ${t.name}.`);
       } else if (e.type === 'steal') {
         const t = d.players.find((x) => x.id === a.target);
         if (!t || t.id === p.id || !t.hand.length) return err('Pick another player who has cards');
@@ -297,6 +325,7 @@ export function apply(state: GameState, a: Action): Result {
     }
     case 'proposeHelp': {
       if (!c || c.stage !== 'fight' || isActive) return err('You can only offer help during the active hero\'s fight');
+      if (d.rule?.rule.kind === 'noHelp') return err(`${d.rule.name}: nobody may help this turn`);
       if (c.helper || c.proposal) return err('The fight already has a helper or a pending offer');
       const total = c.monsters.reduce((n, m) => n + m.rewardTreasures, 0);
       if (!Number.isInteger(a.price) || a.price < 0 || a.price > total) return err(`Ask for 0 to ${total} treasures`);
@@ -356,6 +385,7 @@ export function apply(state: GameState, a: Action): Result {
     case 'endTurn': {
       if (!isActive || (d.phase !== 'postDoor' && d.phase !== 'charity')) return err('You cannot end your turn yet');
       if (p.hand.length > handLimit(p)) return err(`Hand limit is ${handLimit(p)}: give away ${p.hand.length - handLimit(p)} card(s)`);
+      d.rule = null;
       for (const cu of p.curses) if (cu.turnsLeft !== undefined) cu.turnsLeft--;
       p.curses = p.curses.filter((cu) => cu.turnsLeft === undefined || cu.turnsLeft > 0);
       d.active = (d.active + 1) % d.players.length;

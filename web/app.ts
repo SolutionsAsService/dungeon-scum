@@ -156,6 +156,7 @@ function render(): void {
   } else {
     centre = `<h2>${esc(hero.name)}'s turn ${v.turnNumber}</h2><div class="hint">${({ door: 'Waiting to open the door.', postDoor: 'A quiet room. Look for trouble with a monster from your hand, or loot the room.', charity: 'End of turn.', over: 'Game over.' } as Record<string, string>)[v.phase] ?? ''}</div>`;
   }
+  if (game.rule) centre += `<div class="rule">⚡ Today's rule: ${esc(game.rule.name)}</div>`;
   // primary actions
   const btn = (label: string, a: Action, cls = '') => `<button class="${cls}" data-act='${esc(JSON.stringify(a))}' ${tryApply(a).ok ? '' : 'disabled'}>${esc(label)}</button>`;
   let bar = '';

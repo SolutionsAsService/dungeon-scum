@@ -50,6 +50,11 @@ export function heroStrength(p: Player, monsters: MonsterCard[], inspiredByBard 
   const lines: Line[] = [{ label: `Level ${p.level}`, value: p.level }];
   const race = effectiveRace(p);
   if (race === 'orc') lines.push({ label: 'Orc', value: 2 });
+  if (race === 'elf') lines.push({ label: 'Elf: graceful', value: 1 });
+  if (race === 'halfling') lines.push({ label: 'Halfling: small', value: -1 });
+  if (race === 'undead') lines.push({ label: 'Undead', value: 1 });
+  if (race === 'dragonkin') lines.push({ label: 'Dragonkin', value: 2 });
+  if (race === 'kobold' && p.equipped.length >= 3) lines.push({ label: 'Kobold: well equipped', value: 2 });
   if (race === 'dwarf') {
     const n = Math.min(2, p.equipped.filter((i) => i.tags.includes('metal')).length);
     if (n) lines.push({ label: 'Dwarf: metal', value: n });
@@ -73,6 +78,20 @@ export function heroStrength(p: Player, monsters: MonsterCard[], inspiredByBard 
   }
   if (p.cls === 'cleric' && monsters.some((m) => m.tags.includes('undead'))) lines.push({ label: 'Cleric vs undead', value: 3 });
   if (p.cls === 'bard') lines.push({ label: 'Bard', value: 1 });
+  if (p.cls === 'paladin') {
+    const n = Math.min(2, p.equipped.filter((i) => i.slot === 'armor' || i.slot === 'head').length);
+    if (n) lines.push({ label: 'Paladin: armored', value: n });
+    if (monsters.some((m) => m.tags.includes('undead'))) lines.push({ label: 'Paladin vs undead', value: 2 });
+  }
+  if (p.cls === 'alchemist') {
+    const n = Math.min(2, p.hand.filter((c) => c.kind === 'action').length);
+    if (n) lines.push({ label: 'Alchemist: potions', value: n });
+  }
+  if (p.cls === 'necromancer') {
+    if (monsters.some((m) => m.tags.includes('undead'))) lines.push({ label: 'Necromancer vs undead', value: 2 });
+    const n = Math.min(3, p.curses.length);
+    if (n) lines.push({ label: 'Necromancer: feeds on misery', value: n });
+  }
   if (inspiredByBard) lines.push({ label: 'Bard inspires', value: 1 });
   for (const c of p.curses) {
     if (c.effect.type === 'combatPenalty') lines.push({ label: c.name, value: -c.effect.n });
@@ -95,6 +114,11 @@ export function heroSide(state: GameState, c: Combat): Breakdown {
     const h = state.players.find((p) => p.id === c.helper!.id)!;
     lines.push(...heroStrength(h, c.monsters, hero.cls === 'bard').lines.map((l) => ({ label: `${h.name}: ${l.label}`, value: l.value })));
   }
+  const r = state.rule?.rule;
+  if (r && (r.kind === 'metalPenalty' || r.kind === 'magicPenalty')) {
+    const tag = r.kind === 'metalPenalty' ? 'metal' : 'magic';
+    for (const p of combatants(state, c)) if (p.equipped.some((i) => i.tags.includes(tag))) lines.push({ label: `${state.rule!.name}: ${p.name}`, value: -r.n });
+  }
   if (c.heroBonus) lines.push({ label: 'Cards played', value: c.heroBonus });
   return { total: lines.reduce((n, l) => n + l.value, 0), lines };
 }
@@ -109,9 +133,13 @@ export function monsterSide(state: GameState, c: Combat): Breakdown {
       if (t.type === 'vsMetal' && crew.some(isMetalWearer)) lines.push({ label: `${m.name}: metal`, value: t.n });
       if (t.type === 'vsRace' && crew.some((p) => effectiveRace(p) === t.race)) lines.push({ label: `${m.name}: vs ${RACES[t.race].name}`, value: t.n });
       if (t.type === 'vsClass' && hero.cls === t.cls) lines.push({ label: `${m.name}: vs class`, value: t.n });
+      if (t.type === 'vsMagic' && crew.some((p) => p.equipped.some((i) => i.tags.includes('magic')))) lines.push({ label: `${m.name}: magic`, value: t.n });
+      if (t.type === 'vsNoWeapon' && !hero.equipped.some((i) => i.slot === 'weapon')) lines.push({ label: `${m.name}: unarmed`, value: t.n });
+      if (t.type === 'vsLevelAtLeast' && hero.level >= t.level) lines.push({ label: `${m.name}: picks on the strong`, value: t.n });
       if (t.type === 'perItem' && hero.equipped.length) lines.push({ label: `${m.name}: depreciation`, value: t.n * hero.equipped.length });
     }
   }
+  if (state.rule?.rule.kind === 'monsterPlus') lines.push({ label: state.rule.name, value: state.rule.rule.n });
   if (c.monsterBonus) lines.push({ label: 'Cards played', value: c.monsterBonus });
   return { total: lines.reduce((n, l) => n + l.value, 0), lines };
 }
@@ -135,6 +163,8 @@ export function escapeTarget(state: GameState, c: Combat): number {
   const hero = state.players[state.active];
   let need = 5;
   for (const m of c.monsters) for (const t of m.traits) if (t.type === 'fleePenalty') need += t.n;
+  for (const cu of hero.curses) if (cu.effect.type === 'fleePenalty') need += cu.effect.n;
+  if (state.rule?.rule.kind === 'fleeBonus') need -= state.rule.rule.n;
   need -= escapeBonus(hero) + c.fleeMod;
   return Math.max(2, Math.min(6, need));
 }

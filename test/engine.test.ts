@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ACTIONS, CURSES, ITEMS, MONSTERS, buildDoorDeck, buildTreasureDeck } from '../engine/cards.ts';
+import { ACTIONS, CURSES, EVENTS, ITEMS, MONSTERS, buildDoorDeck, buildTreasureDeck } from '../engine/cards.ts';
 import { apply, awaiting, createGame, viewFor } from '../engine/game.ts';
 import { escapeTarget, heroSide, monsterSide } from '../engine/rules.ts';
 import type { Action, Card, GameState } from '../engine/types.ts';
@@ -8,7 +8,7 @@ import { playBots } from '../scripts/simulate.ts';
 
 let n = 0;
 const mk = <T extends Card>(id: string): T => {
-  const def = [...MONSTERS, ...CURSES, ...ITEMS, ...ACTIONS].find((c) => c.id === id);
+  const def = [...MONSTERS, ...CURSES, ...ITEMS, ...ACTIONS, ...EVENTS].find((c) => c.id === id);
   assert.ok(def, `no card ${id}`);
   return { ...(def as object), uid: `${id}#t${++n}` } as T;
 };
@@ -284,4 +284,104 @@ test('Quick Crawl: the win level is 7 and the last level must be fought for', ()
     const { state } = playBots(seed, 4, 20000, 7);
     assert.equal(state.phase, 'over');
   }
+});
+
+/** Opens the door for p1 with `card` on top of the door deck. */
+function open(card: string, setup?: (s: GameState) => void): GameState {
+  const s = createGame({ seed: 7, names: ['A', 'B', 'C'] });
+  for (const p of s.players) p.hand = [];
+  setup?.(s);
+  s.doorDeck.push(mk(card));
+  return go(s, { type: 'openDoor', player: 'p1' });
+}
+
+test('events: a turn rule bends the fight, then expires when the turn ends', () => {
+  let s = open('goblin-rebellion');
+  assert.equal(s.rule?.name, 'Goblin Rebellion');
+  assert.equal(s.phase, 'postDoor');
+  s.players[0].hand = [mk('gelatinous-intern')];
+  s = go(s, { type: 'lookForTrouble', player: 'p1', cardId: s.players[0].hand[0].uid });
+  assert.equal(monsterSide(s, s.combat!).total, 1 + 2);
+  s = open('happy-hour');
+  s.phase = 'charity';
+  s = go(s, { type: 'endTurn', player: 'p1' });
+  assert.equal(s.rule, null);
+});
+
+test('events: double treasure, no help, metal penalty', () => {
+  let s = fight('gelatinous-intern', (g) => { g.players[0].level = 4; g.rule = { name: 'Double Treasure Weekend', rule: { kind: 'treasureDouble' } }; g.treasureDeck.push(mk('mace-concern'), mk('tinfoil-hat')); });
+  s = passAll(ready(s));
+  assert.equal(s.players[0].hand.length, 2);
+  s = fight('gelatinous-intern', (g) => { g.rule = { name: 'Lone Wolf Night', rule: { kind: 'noHelp' } }; });
+  assert.match(refuse(s, { type: 'proposeHelp', player: 'p2', price: 0 }), /nobody may help/);
+  s = fight('gelatinous-intern', (g) => { g.players[0].equipped = [mk('questionable-sword')]; g.rule = { name: 'Dungeon Flood', rule: { kind: 'metalPenalty', n: 2 } }; });
+  assert.equal(heroSide(s, s.combat!).total, 1 + 2 - 2);
+});
+
+test('events: gold, level and draw effects pick the right players', () => {
+  let s = open('lottery', (g) => { g.players[0].level = 3; g.players[1].level = 2; g.players[2].level = 1; });
+  assert.equal(s.players[2].gold, 5);
+  s = open('robin-hood', (g) => { g.players[0].level = 3; g.players[0].gold = 9; });
+  assert.equal(s.players[0].gold, 5);
+  s = open('participation-trophy', (g) => { g.players[0].level = 3; g.players[1].level = 2; g.players[2].level = 4; });
+  assert.equal(s.players[1].level, 3);
+  s = open('wizard-money', (g) => { g.players[1].gold = 1; });
+  assert.deepEqual(s.players.map((p) => p.gold), [0, 0, 0]);
+  s = open('free-samples');
+  assert.equal(s.players[0].hand.length, 2);
+});
+
+test('events never lift anyone to the win level', () => {
+  const s = open('participation-trophy', (g) => { g.winLevel = 5; g.players[0].level = 4; g.players[1].level = 4; g.players[2].level = 4; });
+  assert.ok(s.players.every((p) => p.level < 5));
+  assert.equal(s.phase, 'postDoor');
+});
+
+test('new races and classes have their rules', () => {
+  const build = (setup: (s: GameState) => void) => fight('gelatinous-intern', setup);
+  let s = build((g) => { g.players[0].race = 'dragonkin'; });
+  assert.equal(heroSide(s, s.combat!).total, 1 + 2);
+  s = build((g) => { g.players[0].race = 'kobold'; g.players[0].equipped = [mk('sandals-regret'), mk('pants-prophecy'), mk('tinfoil-hat')]; });
+  assert.equal(heroSide(s, s.combat!).total, 1 + 1 + 1 + 1 + 2);
+  s = build((g) => { g.players[0].race = 'halfling'; });
+  assert.equal(heroSide(s, s.combat!).total, 0);
+  s = fight('haunted-pantry', (g) => { g.players[0].cls = 'paladin'; g.players[0].equipped = [mk('tinfoil-hat'), mk('pants-prophecy')]; });
+  assert.equal(heroSide(s, s.combat!).total, 1 + 1 + 1 + 2 + 2); // level + 2 items + armored + vs undead
+  s = fight('gelatinous-intern', (g) => { g.players[0].cls = 'necromancer'; g.players[0].curses = [{ name: 'a', effect: { type: 'itching' } }, { name: 'b', effect: { type: 'chicken' } }]; });
+  assert.equal(heroSide(s, s.combat!).total, 1 - 1 - 1 + 2); // itching, chicken, feeds on 2 curses
+  s = open('doom-trumpet', (g) => {}); void s;
+  const u = createGame({ seed: 2, names: ['A', 'B'] });
+  u.players[0].race = 'undead'; u.players[0].hand = [mk('rolling-pin')];
+  assert.match(refuse(u, { type: 'equip', player: 'p1', cardId: u.players[0].hand[0].uid }), /holy/);
+});
+
+test('new monster traits', () => {
+  let s = fight('dust-bunny');
+  assert.equal(monsterSide(s, s.combat!).total, 1 + 1); // no weapon
+  s = fight('dust-bunny', (g) => { g.players[0].equipped = [mk('spoon')]; });
+  assert.equal(monsterSide(s, s.combat!).total, 1);
+  s = fight('tarrasque-toddler', (g) => { g.players[0].level = 6; });
+  assert.equal(monsterSide(s, s.combat!).total, 10 + 3);
+  s = fight('goblin-bouncer', (g) => { g.players[0].equipped = [mk('wand-sparks')]; });
+  assert.equal(monsterSide(s, s.combat!).total, 3 + 2);
+});
+
+test('fleePenalty curses make escaping harder and wear off', () => {
+  let s = fight('gelatinous-intern');
+  s.players[1].hand = [mk('tied-laces')];
+  s = go(s, { type: 'playCurse', player: 'p2', cardId: s.players[1].hand[0].uid, target: 'p1' });
+  s = passAll(ready(s));
+  assert.equal(escapeTarget(s, s.combat!), 6); // 5 + 2, capped at 6
+});
+
+test('draw and gold-steal action cards', () => {
+  let s = createGame({ seed: 5, names: ['A', 'B'] });
+  s.players[0].hand = [mk('dumpster-dive'), mk('card-skimmer')];
+  s.players[1].gold = 2;
+  s.treasureDeck.push(mk('mace-concern'), mk('tinfoil-hat'));
+  s = go(s, { type: 'playAction', player: 'p1', cardId: s.players[0].hand[0].uid });
+  assert.equal(s.players[0].hand.length, 3);
+  s = go(s, { type: 'playAction', player: 'p1', cardId: s.players[0].hand.find((c) => c.id === 'card-skimmer')!.uid, target: 'p2' });
+  assert.deepEqual([s.players[0].gold, s.players[1].gold], [2, 0]);
+  refuse(s, { type: 'playAction', player: 'p1', cardId: 'nope' });
 });

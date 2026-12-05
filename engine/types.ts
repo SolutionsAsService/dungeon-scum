@@ -4,9 +4,9 @@
 
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'cursed';
 export type Slot = 'weapon' | 'armor' | 'head' | 'feet' | 'trinket';
-export type Tag = 'metal' | 'magic' | 'big' | 'undead' | 'goblinoid' | 'dragon' | 'beast' | 'bureaucrat';
-export type RaceId = 'human' | 'dwarf' | 'orc' | 'goblin' | 'fairy';
-export type ClassId = 'warrior' | 'wizard' | 'thief' | 'cleric' | 'bard';
+export type Tag = 'metal' | 'magic' | 'big' | 'holy' | 'undead' | 'goblinoid' | 'dragon' | 'beast' | 'bureaucrat';
+export type RaceId = 'human' | 'elf' | 'dwarf' | 'orc' | 'goblin' | 'halfling' | 'undead' | 'dragonkin' | 'kobold' | 'fairy';
+export type ClassId = 'warrior' | 'wizard' | 'thief' | 'cleric' | 'bard' | 'paladin' | 'alchemist' | 'necromancer';
 
 export const MAX_LEVEL = 10;
 export const HAND_LIMIT = 5;
@@ -16,6 +16,9 @@ export type MonsterTrait =
   | { type: 'vsMetal'; n: number } //        +n if any combatant wears metal
   | { type: 'vsRace'; race: RaceId; n: number } // +n (or -n) if any combatant is this race
   | { type: 'vsClass'; cls: ClassId; n: number } // +n (or -n) if the hero is this class
+  | { type: 'vsMagic'; n: number } //        +n if any combatant wears magic
+  | { type: 'vsNoWeapon'; n: number } //    +n if the hero wields no weapon
+  | { type: 'vsLevelAtLeast'; level: number; n: number } // +n against heroes of this level or higher (bullies)
   | { type: 'perItem'; n: number } //        +n per item the hero has equipped
   | { type: 'disableItem' } //               the hero's best item counts for nothing
   | { type: 'fleeTax'; gold: number } //     fleeing costs gold, win or lose
@@ -29,6 +32,7 @@ export type CurseEffect =
   | { type: 'combatPenalty'; n: number; turns: number } // lasts n of your own turns
   | { type: 'weaponSpoon' } //  weapons give no bonus until cleansed
   | { type: 'chicken' } //      no race bonuses, -1 strength, until cleansed
+  | { type: 'fleePenalty'; n: number; turns: number } // escape rolls need n more for n of your turns
   | { type: 'itching' }; //     -1 strength, -1 escape, until cleansed
 
 export type BadStuff =
@@ -44,7 +48,9 @@ export type ActionEffect =
   | { type: 'flee'; n: number } //  positive: the fleeing hero plays it. negative: anyone else
   | { type: 'cleanse' } //          remove all your curses
   | { type: 'steal' } //            take a random card from another player's hand
-  | { type: 'level' }; //           +1 level (cannot reach 10)
+  | { type: 'level' } //            +1 level (cannot reach the win level)
+  | { type: 'draw'; n: number } //  draw n treasure cards
+  | { type: 'goldSteal'; n: number }; // take up to n gold from another player
 
 interface CardBase {
   uid: string; // unique per physical card
@@ -93,12 +99,33 @@ export interface ActionCard extends CardBase {
   deck: 'treasure';
   effect: ActionEffect;
 }
+export type Who = 'all' | 'active' | 'lowest' | 'highest';
+/** A rule that bends the current turn, then expires when that turn ends. */
+export type TurnRule =
+  | { kind: 'monsterPlus'; n: number }
+  | { kind: 'treasureDouble' }
+  | { kind: 'fleeBonus'; n: number }
+  | { kind: 'noHelp' }
+  | { kind: 'metalPenalty'; n: number }
+  | { kind: 'magicPenalty'; n: number };
+export type EventEffect =
+  | { type: 'gold'; who: Who; n: number }
+  | { type: 'draw'; who: Who; n: number }
+  | { type: 'level'; who: Who; n: number }
+  | { type: 'discard'; who: Who; n: number }
+  | { type: 'curse'; who: Who; effect: CurseEffect }
+  | { type: 'rule'; rule: TurnRule };
+export interface EventCard extends CardBase {
+  kind: 'event';
+  deck: 'door';
+  effect: EventEffect;
+}
 export interface GoldCard extends CardBase {
   kind: 'gold';
   deck: 'treasure';
   amount: number;
 }
-export type Card = MonsterCard | CurseCard | RaceCard | ClassCard | ItemCard | ActionCard | GoldCard;
+export type Card = MonsterCard | CurseCard | EventCard | RaceCard | ClassCard | ItemCard | ActionCard | GoldCard;
 
 export interface ActiveCurse {
   name: string;
@@ -148,6 +175,7 @@ export interface GameState {
   doorDiscard: Card[];
   treasureDiscard: Card[];
   combat: Combat | null;
+  rule: { name: string; rule: TurnRule } | null;
   combatSerial: number;
   winner: string | null;
   log: string[];
