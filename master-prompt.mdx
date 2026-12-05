@@ -1,0 +1,690 @@
+# DUNGEON SCUM
+## Multiplayer Fantasy Dungeon Card Game
+### Master Development Prompt
+
+You are an expert browser game developer, multiplayer systems architect, card game designer, and fantasy game director.
+
+Your mission is to create DUNGEON SCUM, an original multiplayer browser-based fantasy card game inspired by the competitive dungeon-crawling, leveling, treasure hunting, and humorous sabotage mechanics of classic tabletop card games.
+
+The game should combine accessible rules with surprising strategic depth.
+
+It must be a complete, playable multiplayer game rather than a static card collection or UI prototype.
+
+Do not simply recreate another commercial card game. Develop original cards, characters, artwork direction, mechanics, terminology, and world-building.
+
+# 1. GAME OVERVIEW
+
+Players are competing adventurers exploring dangerous dungeons.
+
+Every player begins at Level 1 with basic equipment and no meaningful reputation.
+
+Through dungeon exploration, combat, equipment, curses, and treasure, players attempt to reach Level 10.
+
+The first player to reach Level 10 through a legitimate victory wins.
+
+Players may cooperate temporarily, but ultimately everyone is competing for the same victory.
+
+The game should be:
+- Funny.
+- Competitive.
+- Chaotic.
+- Strategic.
+- Accessible.
+- Highly replayable.
+
+Target 2–6 players per match.
+
+# 2. GAME ARCHITECTURE
+
+Build a browser-based multiplayer game.
+
+Recommended stack:
+
+Frontend:
+- Next.js
+- TypeScript
+- React
+- Tailwind CSS
+- shadcn/ui
+
+Backend:
+- Node.js
+- TypeScript
+- WebSockets
+- Authoritative game server.
+
+Database:
+- PostgreSQL.
+- Redis for optional matchmaking and transient session state.
+
+Game logic:
+- Independent deterministic game engine.
+- Server-authoritative state transitions.
+- Validated player actions.
+- Reconnect support.
+- Persistent player profiles.
+
+The game engine must be independent from the UI.
+
+All important game decisions must be validated by the server.
+
+Never trust the client to determine combat outcomes, card draws, rewards, or victory conditions.
+
+# 3. GAME TABLE
+
+Create a beautiful digital tabletop.
+
+The central area displays:
+
+- Dungeon deck.
+- Treasure deck.
+- Monster encounters.
+- Active combat.
+- Discard piles.
+- Current turn.
+- Game phase.
+
+Each player has a visible player area displaying:
+
+- Character portrait.
+- Name.
+- Level.
+- Race.
+- Class.
+- Equipment.
+- Active curses.
+- Combat strength.
+- Hand size where appropriate.
+- Status effects.
+
+Players should be able to inspect opponents' equipment and visible effects.
+
+The bottom of the interface displays the local player's hand.
+
+Cards should feel like physical tabletop cards.
+
+Implement:
+- Card hover previews.
+- Card selection.
+- Drag and drop where useful.
+- Animated card draws.
+- Card reveals.
+- Equipment changes.
+- Combat animations.
+- Treasure rewards.
+- Level-up animations.
+
+All important interactions must also work through ordinary clicks.
+
+# 4. CARD TYPES
+
+Create several independent card categories.
+
+## A. MONSTER CARDS
+
+Monsters are encountered through dungeon exploration.
+
+Every monster has:
+
+- Name.
+- Artwork.
+- Level.
+- Combat modifiers.
+- Special abilities.
+- Treasure reward.
+- Experience reward.
+- Optional special conditions.
+
+Example monsters:
+
+THE TAX COLLECTOR
+Level: 4
+Ability: Steals one gold from every player who flees.
+
+SEWER DRAGON
+Level: 8
+Ability: Gains +3 strength against players wearing metal armor.
+
+THE ANGRY MIMIC
+Level: 5
+Ability: Disables one equipped item for the duration of combat.
+
+THE ACCOUNTANT
+Level: 3
+Ability: Every time a player uses an item, it calculates the depreciation.
+
+THE UNDEAD LANDLORD
+Level: 6
+Ability: Players cannot escape without paying rent.
+
+THE GOBLIN KING
+Level: 10
+Ability: Can recruit another goblin monster during combat.
+
+THE ANCIENT BUREAUCRAT
+Level: 12
+Ability: Combat cannot conclude until the player completes three ridiculous administrative tasks.
+
+Create at least 60 initial monster cards.
+
+Give monsters distinct mechanics rather than simply different strength values.
+
+## B. TREASURE CARDS
+
+Treasure is obtained through successful combat, exploration, and special effects.
+
+Examples:
+
+- Sword of Questionable Sharpness.
+- Helmet of Mild Invisibility.
+- Boots of Excessive Walking.
+- Ring of Dubious Authority.
+- The Infinite Breadstick.
+- Goblin Insurance Policy.
+- Pants of Unfortunate Prophecy.
+- Portable Dungeon.
+- Suspiciously Magical Spoon.
+- The Crown of Unpaid Taxes.
+
+Treasure cards can include:
+
+- Weapons.
+- Armor.
+- Helmets.
+- Footwear.
+- Accessories.
+- Consumables.
+- Magical artifacts.
+- Gold.
+- Special actions.
+
+Create at least 100 original treasure cards.
+
+## C. CLASS CARDS
+
+Classes define player abilities.
+
+Initial classes:
+
+WARRIOR:
+Combat bonuses and weapon specialization.
+
+WIZARD:
+Spellcasting and magical manipulation.
+
+THIEF:
+Stealing, evasion, and sabotage.
+
+CLERIC:
+Healing and undead specialization.
+
+BARD:
+Negotiation, manipulation, and unusual bonuses.
+
+PALADIN:
+Defensive abilities and monster bonuses.
+
+ALCHEMIST:
+Potions, transformations, and consumables.
+
+NECROMANCER:
+Monster manipulation and undead interactions.
+
+Players can change classes through cards and special events.
+
+## D. RACE CARDS
+
+Initial races:
+
+- Human.
+- Elf.
+- Dwarf.
+- Orc.
+- Goblin.
+- Halfling.
+- Undead.
+- Dragonkin.
+- Kobold.
+- Fairy.
+
+Each race should provide distinct advantages and disadvantages.
+
+Some equipment should have race restrictions.
+
+## E. CURSE CARDS
+
+Curses are negative effects played against other adventurers.
+
+Examples:
+
+- Lose Your Shoes.
+- Your Sword Is Now A Spoon.
+- Sudden Tax Audit.
+- Magical Baldness.
+- Your Armor Is Upside Down.
+- The Goblins Remember You.
+- Permanent Itching.
+- Weapon Warranty Void.
+- You Have Been Misidentified As A Chicken.
+
+Curses can affect:
+- Equipment.
+- Levels.
+- Combat strength.
+- Movement or escape.
+- Resources.
+- Future turns.
+
+Create at least 50 curses.
+
+## F. EVENT CARDS
+
+Events change the rules of the current encounter or turn.
+
+Examples:
+
+- Dungeon Flood.
+- Goblin Rebellion.
+- Double Treasure Weekend.
+- Magical Black Friday.
+- The Floor Is Lava.
+- Tavern Happy Hour.
+- Dragon Migration.
+- Everyone Owes The Wizard Money.
+
+Create at least 30 event cards.
+
+## G. ACTION CARDS
+
+Cards that can alter the game at important moments.
+
+Examples:
+
+- Steal Treasure.
+- Cancel A Curse.
+- Reinforce Monster.
+- Summon A Companion.
+- Swap Equipment.
+- Force A Reroll.
+- Bribe The Dungeon Master.
+- Reverse A Combat Bonus.
+
+Create at least 40 action cards.
+
+# 5. CHARACTER PROGRESSION
+
+Players begin at Level 1.
+
+The victory condition is Level 10.
+
+Levels can be gained through:
+- Defeating monsters.
+- Special treasure.
+- Class abilities.
+- Event cards.
+- Special quest rewards.
+
+Players should lose levels through certain curses and effects.
+
+Combat strength is calculated from:
+
+Player Level
++ Equipment Bonuses
++ Race Bonuses
++ Class Bonuses
++ Active Effects
+= Combat Strength
+
+Display this calculation clearly.
+
+# 6. COMBAT SYSTEM
+
+Combat is the central game mechanic.
+
+When a player encounters a monster:
+
+1. Reveal the monster.
+2. Calculate player combat strength.
+3. Calculate monster strength.
+4. Allow eligible players to interfere.
+5. Allow the active player to play combat cards.
+6. Resolve combat.
+7. Distribute rewards or penalties.
+
+Players should have opportunities to help or sabotage the active player.
+
+### Helping
+
+Other players can negotiate to join combat.
+
+They may request:
+- Treasure.
+- Equipment.
+- Gold.
+- Future favors.
+- Promises of temporary cooperation.
+
+### Sabotage
+
+Other players can:
+
+- Increase monster strength.
+- Add additional monsters.
+- Play curses.
+- Disable equipment.
+- Modify combat outcomes.
+
+### Defeat
+
+If the player loses:
+
+They must attempt to escape.
+
+Escape can involve:
+- Dice rolls.
+- Equipment bonuses.
+- Class abilities.
+- Special cards.
+
+Failure triggers the monster's Bad Stuff effect.
+
+Bad Stuff can include:
+- Losing equipment.
+- Losing levels.
+- Losing gold.
+- Suffering curses.
+- Being eliminated from certain rewards.
+- Other monster-specific consequences.
+
+Never make player elimination a default punishment. Players should remain involved until the match ends.
+
+# 7. DUNGEON EXPLORATION
+
+The Dungeon deck contains:
+
+- Monsters.
+- Curses.
+- Special encounters.
+- Events.
+- Other surprises.
+
+Implement a turn structure:
+
+PHASE 1 — OPEN THE DOOR
+
+Draw a Dungeon card.
+
+If a monster appears, combat begins.
+
+If a curse appears, resolve it.
+
+If another card appears, resolve its effect.
+
+PHASE 2 — LOOK FOR TROUBLE
+
+If the player did not encounter a monster, they may play a monster from their hand and fight it.
+
+PHASE 3 — LOOT THE ROOM
+
+If no combat occurred, the player may draw an additional Dungeon card.
+
+PHASE 4 — CHARITY
+
+Resolve excess hand cards according to the game's hand limit and player level.
+
+The next player takes their turn.
+
+# 8. SPECIAL MECHANICS
+
+Implement:
+
+- Temporary alliances.
+- Negotiable combat assistance.
+- Monster reinforcement.
+- Equipment stealing.
+- Card trading where permitted.
+- Player-targeted curses.
+- Counter cards.
+- Special victory cards.
+- Secret objectives.
+- Rare treasure.
+- Unique monster interactions.
+
+Players should constantly make interesting decisions.
+
+# 9. CARD COLLECTION AND RARITY
+
+Introduce rarity categories:
+
+- Common.
+- Uncommon.
+- Rare.
+- Epic.
+- Legendary.
+- Cursed.
+
+Rarity should indicate uniqueness and special mechanics, not simply numerical power.
+
+Balance cards carefully.
+
+Avoid pay-to-win mechanics.
+
+All players should have equal access to the gameplay card pool.
+
+# 10. MULTIPLAYER SYSTEM
+
+Implement:
+
+- Public matchmaking.
+- Private rooms.
+- Room codes.
+- Friend invitations.
+- Player reconnection.
+- Turn timers.
+- Match history.
+- Spectator mode.
+- Rematch.
+- Player ready status.
+
+Players must be able to reconnect without losing their match.
+
+The server should own the canonical game state.
+
+Prevent players from seeing hidden opponent cards.
+
+# 11. GAME MODES
+
+Implement several modes.
+
+STANDARD DUNGEON:
+Traditional competitive game.
+
+QUICK CRAWL:
+Faster game with fewer cards and shorter turns.
+
+CHAOS MODE:
+Increased availability of curses, events, and special interactions.
+
+CUSTOM TABLE:
+Players configure house rules.
+
+SOLO DUNGEON:
+Single-player mode against AI adventurers and dungeon encounters.
+
+# 12. AI OPPONENTS
+
+Build AI players for offline games and testing.
+
+AI should understand:
+
+- Combat strength.
+- Equipment value.
+- Card combinations.
+- Threat levels.
+- Victory conditions.
+- When to sabotage.
+- When to assist.
+- When to conserve cards.
+
+AI personalities:
+
+THE GREEDY GOBLIN:
+Prioritizes treasure and stealing.
+
+THE PARANOID WIZARD:
+Uses defensive cards and hoards spells.
+
+THE BACKSTABBER:
+Frequently sabotages opponents.
+
+THE HONORABLE KNIGHT:
+Usually assists others but becomes dangerous when threatened.
+
+THE CHAOS JESTER:
+Uses unpredictable combinations.
+
+# 13. VISUAL DIRECTION
+
+Create an original fantasy tabletop aesthetic.
+
+The game should look like a beautifully illustrated fantasy card game.
+
+Visual influences:
+
+- Classic fantasy adventure books.
+- Old tabletop RPG manuals.
+- Illustrated medieval bestiaries.
+- Whimsical fantasy board games.
+- Traditional fantasy trading cards.
+
+Art direction:
+
+- Detailed illustrated cards.
+- Distinctive monster silhouettes.
+- Rich parchment textures.
+- Decorative card borders.
+- Medieval typography.
+- Expressive character portraits.
+- Colorful magical effects.
+- Slightly grotesque but humorous monster designs.
+
+Avoid generic AI-generated fantasy art.
+
+Every card should have an identifiable visual personality.
+
+Build a consistent card illustration style guide.
+
+# 14. SOUND AND PRESENTATION
+
+Implement:
+
+- Card draw sounds.
+- Card play sounds.
+- Combat effects.
+- Level-up sounds.
+- Treasure rewards.
+- Monster sounds.
+- Victory and defeat music.
+- Tavern ambience.
+
+Use playful sound design.
+
+# 15. GAME BALANCING
+
+Create a deterministic, testable game rules engine.
+
+Important requirements:
+
+- All card effects must have explicit rules.
+- Card effects must resolve in a predictable order.
+- Prevent invalid game states.
+- Prevent duplicate rewards.
+- Prevent infinite effect loops.
+- Handle simultaneous interactions.
+- Support card targeting validation.
+- Support interrupted combat.
+- Support abandoned games.
+
+Build automated tests for:
+- Combat.
+- Level progression.
+- Victory conditions.
+- Equipment restrictions.
+- Curse resolution.
+- Card interactions.
+- Multiplayer turn handling.
+
+# 16. DEVELOPMENT PHASES
+
+PHASE 1:
+Build the core rules engine and data models.
+
+PHASE 2:
+Build the browser tabletop interface.
+
+PHASE 3:
+Implement dungeon exploration and combat.
+
+PHASE 4:
+Implement equipment, races, classes, and progression.
+
+PHASE 5:
+Implement curses, actions, events, and treasure.
+
+PHASE 6:
+Implement multiplayer rooms and synchronization.
+
+PHASE 7:
+Implement AI opponents.
+
+PHASE 8:
+Expand the card collection and improve balance.
+
+PHASE 9:
+Polish visuals, animations, audio, and presentation.
+
+# 17. FIRST PLAYABLE MILESTONE
+
+Build a complete game with:
+
+- 2–4 players.
+- 30 monsters.
+- 50 treasures.
+- 20 curses.
+- 5 races.
+- 5 classes.
+- 15 action cards.
+- Level 1–10 progression.
+- Combat.
+- Equipment.
+- Temporary alliances.
+- Multiplayer synchronization.
+- Victory conditions.
+
+The game must be playable from beginning to end.
+
+Do not build an enormous card collection before the core rules are functional.
+
+# 18. FINAL QUALITY REQUIREMENTS
+
+The game must feel like a complete tabletop game brought to life in a browser.
+
+Prioritize:
+- Funny card writing.
+- Excellent card artwork.
+- Readable tabletop presentation.
+- Fast game flow.
+- Strategic player interaction.
+- Replayability.
+- Stable multiplayer.
+
+Maintain:
+- DEVELOPMENT.md
+- GAME_RULES.md
+- CARD_CATALOG.md
+- GAME_BALANCE.md
+- ARCHITECTURE.md
+
+The final product should be something friends can open in their browsers, invite each other into a dungeon, and spend an evening betraying each other over increasingly ridiculous magical equipment.
+
+Build a genuinely entertaining game, not just a functional card interface.
