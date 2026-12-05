@@ -29,10 +29,11 @@ npm run catalog           # regenerate docs/CARD_CATALOG.md
 | Deterministic, seeded rules engine, server-authoritative by design | Real multiplayer: rooms, WebSockets, reconnect, spectators |
 | Full turn loop: door, look for trouble, loot, charity | Persistent profiles, match history, matchmaking |
 | Combat with a shown strength sum, helpers and bribes, sabotage window, escape rolls and Bad Stuff | Events and special encounters, secret objectives, counter cards |
-| 18 monsters with distinct traits, 20 items, 9 curses, 9 action cards, 5 races, 5 classes | The rest of the card list (see [CARD_CATALOG](docs/CARD_CATALOG.md)) |
-| Hidden information: each seat only receives `viewFor(state, seat)` | Real card art, sound, animations, drag and drop |
-| 3 bot personalities that use the same engine rules as a human | 2 more personalities, game modes (Quick Crawl, Chaos, Custom, Solo) |
-| 29 tests, a bot simulator, CI | A balance pass (see [GAME_BALANCE](docs/GAME_BALANCE.md)) |
+| 27 monsters with distinct traits, 31 items, 13 curses, 12 action cards, 5 races, 5 classes | The rest of the card list (see [CARD_CATALOG](docs/CARD_CATALOG.md)) |
+| Hidden information: each seat only receives `viewFor(state, seat)` | Hand-made card art, music, drag and drop |
+| 3 bot personalities that use the same engine rules as a human | 2 more personalities, game modes (Chaos, Custom, Solo) |
+| Cartoon table, procedural card doodles, comic reaction bursts, synthesized sound, Quick Crawl mode (Level 7, +1 level per win) |
+| 30 tests, a bot simulator, CI | A balance pass (see [GAME_BALANCE](docs/GAME_BALANCE.md)) |
 
 The long-term plan follows [master-prompt.mdx](master-prompt.mdx). Docs: [GAME_RULES](docs/GAME_RULES.md) · [ARCHITECTURE](docs/ARCHITECTURE.md) · [DEVELOPMENT](docs/DEVELOPMENT.md) · [CARD_CATALOG](docs/CARD_CATALOG.md) · [GAME_BALANCE](docs/GAME_BALANCE.md).
 

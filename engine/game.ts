@@ -29,10 +29,10 @@ function log(d: GameState, msg: string): void {
   if (d.log.length > 300) d.log.splice(0, d.log.length - 300);
 }
 
-export function createGame(opts: { seed: number; names: string[] }): GameState {
+export function createGame(opts: { seed: number; names: string[]; winLevel?: number }): GameState {
   if (opts.names.length < 2 || opts.names.length > 6) throw new Error('2 to 6 players');
   const d: GameState = {
-    seed: opts.seed, rng: opts.seed >>> 0, turnNumber: 1, active: 0, phase: 'door', players: [],
+    seed: opts.seed, rng: opts.seed >>> 0, winLevel: opts.winLevel ?? MAX_LEVEL, turnNumber: 1, active: 0, phase: 'door', players: [],
     doorDeck: [], treasureDeck: [], doorDiscard: [], treasureDiscard: [], combat: null, combatSerial: 0, winner: null, log: [],
   };
   d.doorDeck = shuffle(d, buildDoorDeck());
@@ -48,7 +48,7 @@ export function createGame(opts: { seed: number; names: string[] }): GameState {
       if (c) p.hand.push(c);
     }
   }
-  log(d, `${d.players[0].name} opens the dungeon. First to Level ${MAX_LEVEL} by beating a monster wins.`);
+  log(d, `${d.players[0].name} opens the dungeon. First to Level ${d.winLevel} by beating a monster wins.`);
   return d;
 }
 
@@ -139,10 +139,10 @@ function resolveCombat(d: GameState): void {
   const hero = d.players[d.active];
   const h = heroSide(d, c).total, m = monsterSide(d, c).total;
   if (heroWins(d, c)) {
-    const levels = c.monsters.reduce((n, x) => n + x.rewardLevels, 0);
+    const levels = c.monsters.reduce((n, x) => n + x.rewardLevels, 0) + (d.winLevel < MAX_LEVEL ? 1 : 0); // Quick Crawl: every win is worth an extra level
     const treasures = c.monsters.reduce((n, x) => n + x.rewardTreasures, 0);
     log(d, `${hero.name} wins ${h} to ${m}! +${levels} level(s), ${treasures} treasure(s).`);
-    setLevel(d, hero, hero.level + levels, MAX_LEVEL);
+    setLevel(d, hero, hero.level + levels, d.winLevel);
     let forHero = treasures;
     if (c.helper) {
       const helper = d.players.find((p) => p.id === c.helper!.id)!;
@@ -153,7 +153,7 @@ function resolveCombat(d: GameState): void {
     }
     for (let i = 0; i < forHero; i++) dealTo(d, hero, 'treasure');
     endCombat(d);
-    if (hero.level >= MAX_LEVEL) { d.phase = 'over'; d.winner = hero.id; log(d, `${hero.name} reaches Level ${MAX_LEVEL} and wins the dungeon!`); }
+    if (hero.level >= d.winLevel) { d.phase = 'over'; d.winner = hero.id; log(d, `${hero.name} reaches Level ${d.winLevel} and wins the dungeon!`); }
   } else {
     log(d, `${hero.name} loses ${h} to ${m} and must flee.`);
     c.stage = 'flee';
@@ -212,7 +212,7 @@ export function apply(state: GameState, a: Action): Result {
       if (!isActive || !quiet) return err('Change your gear on your own turn, outside combat');
       if (a.type === 'buyLevel') {
         if (p.gold < BUY_COST) return err(`A level costs ${BUY_COST} gold`);
-        if (p.level >= MAX_LEVEL - 1) return err('The last level must be won in combat');
+        if (p.level >= d.winLevel - 1) return err('The last level must be won in combat');
         p.gold -= BUY_COST; p.level++; log(d, `${p.name} buys a level for ${BUY_COST} gold.`);
       } else if (a.type === 'unequip') {
         const i = p.equipped.findIndex((x) => x.uid === a.cardId);
@@ -270,7 +270,7 @@ export function apply(state: GameState, a: Action): Result {
       } else if (e.type === 'cleanse') {
         p.curses = [];
       } else if (e.type === 'level') {
-        if (p.level >= MAX_LEVEL - 1) return err('The last level must be won in combat');
+        if (p.level >= d.winLevel - 1) return err('The last level must be won in combat');
         p.level++;
       } else if (e.type === 'steal') {
         const t = d.players.find((x) => x.id === a.target);

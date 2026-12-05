@@ -272,3 +272,16 @@ test('replay: the same seed and bots always produce the same winner and log', ()
   assert.equal(a.winner, b.winner);
   assert.deepEqual(a.log, b.log);
 });
+
+test('Quick Crawl: the win level is 7 and the last level must be fought for', () => {
+  let s = createGame({ seed: 3, winLevel: 7, names: ['A', 'B'] });
+  s.players[0].level = 6; s.players[0].gold = 99; s.players[0].hand = [mk('lucky-level')];
+  refuse(s, { type: 'buyLevel', player: 'p1' });
+  s = fight('gelatinous-intern', (g) => { g.winLevel = 7; g.players[0].level = 6; });
+  s = passAll(ready(s));
+  assert.equal(s.winner, 'p1');
+  for (let seed = 1; seed <= 6; seed++) {
+    const { state } = playBots(seed, 4, 20000, 7);
+    assert.equal(state.phase, 'over');
+  }
+});

@@ -53,6 +53,15 @@ export const MONSTERS: Def<MonsterCard>[] = [
   monster('wyrm-inconvenience', 'Wyrm of Mild Inconvenience', 9, 2, 3, ['dragon'], [{ type: 'vsMetal', n: 2 }, { type: 'fleePenalty', n: 1 }], { type: 'loseLevels', n: 2 }, '+2 vs metal. Escaping is harder.', 'Not dangerous, merely everywhere.', 'epic'),
   monster('goblin-king', 'The Goblin King', 10, 2, 4, ['goblinoid'], [{ type: 'vsRace', race: 'goblin', n: -4 }], { type: 'strip' }, '-4 against Goblins (they know the secret handshake). Bad Stuff: lose all equipment.', 'Crown of spoons. Court of regrets.', 'legendary'),
   monster('ancient-bureaucrat', 'The Ancient Bureaucrat', 12, 3, 4, ['bureaucrat', 'undead'], [{ type: 'fleePenalty', n: 2 }], { type: 'discardHand', n: 3 }, 'Undead. Escaping is much harder. Bad Stuff: discard 3 cards.', 'Please take a number. The numbers ran out in 1204.', 'legendary'),
+  monster('soggy-skeleton', 'Soggy Skeleton Mascot', 2, 1, 1, ['undead'], [], { type: 'loseGold', n: 2 }, 'Undead. Bad Stuff: lose 2 gold.', 'Rattles enthusiastically. Leaks, too.'),
+  monster('sentient-sandwich', 'The Sentient Sandwich', 2, 1, 1, ['beast'], [{ type: 'vsClass', cls: 'thief', n: 2 }], { type: 'loseItems', n: 1 }, '+2 against Thieves (they eat lunches). Bad Stuff: loses you an item.', 'Mustard. Menace. A little bit of lettuce.'),
+  monster('heckler-bats', 'Heckler Bat Swarm', 3, 1, 1, ['beast'], [{ type: 'vsClass', cls: 'bard', n: 3 }], { type: 'loseLevels', n: 1 }, '+3 against Bards. Bad Stuff: lose a level.', 'Boo! Also: bats.'),
+  monster('kobold-rep', 'Kobold Union Rep', 3, 1, 1, ['goblinoid'], [{ type: 'fleeTax', gold: 1 }], { type: 'loseItems', n: 1 }, 'Fleeing costs 1 gold (union dues).', 'Has a clipboard and a tiny, furious hat.'),
+  monster('cursed-vending', 'Cursed Vending Machine', 4, 1, 2, ['metal' as Tag], [{ type: 'vsMetal', n: 2 }], { type: 'curse', effect: { type: 'chicken' }, label: 'Dispensed one (1) chicken costume' }, '+2 if any combatant wears metal. Bad Stuff: Misidentified As A Chicken.', 'It ate your coin. It will not give it back. It is sorry.'),
+  monster('hoa-gargoyle', 'Gargoyle HOA President', 5, 1, 2, ['bureaucrat'], [{ type: 'fleeTax', gold: 2 }], { type: 'loseGold', n: 5 }, 'Fleeing costs 2 gold (fines). Bad Stuff: lose 5 gold.', 'Your armor is an unapproved colour.', 'uncommon'),
+  monster('haunted-tax-form', 'Haunted Tax Form 1040-Boo', 5, 1, 2, ['undead', 'bureaucrat'], [{ type: 'perItem', n: 1 }], { type: 'loseGold', n: 3 }, 'Undead. +1 per item you have equipped.', 'Please itemise your regrets.', 'uncommon'),
+  monster('ogre-karaoke', 'Ogre Karaoke Host', 6, 1, 2, ['beast'], [{ type: 'fleePenalty', n: 1 }], { type: 'discardHand', n: 2 }, 'Escaping is harder. Bad Stuff: discard 2 cards.', 'The next song is yours. It is always the same song.'),
+  monster('dragon-trenchcoat', 'Dragon In A Trench Coat', 9, 2, 3, ['dragon'], [{ type: 'fleePenalty', n: 1 }, { type: 'vsMetal', n: 1 }], { type: 'loseLevels', n: 2 }, 'Escaping is harder. +1 vs metal.', 'Three kobolds would have been less obvious.', 'epic'),
 ];
 
 // ---- Curses (copies: 2 each) ------------------------------------------------------------------
@@ -66,6 +75,10 @@ export const CURSES: Def<CurseCard>[] = [
   curse('itching', 'Permanent Itching', { type: 'itching' }, '-1 strength and -1 escape for 3 turns (or until cleansed).', 'Not even the wizards know why.'),
   curse('chicken', 'You Have Been Misidentified As A Chicken', { type: 'chicken' }, 'No race bonuses and -1 strength for 3 turns (or until cleansed).', 'The monsters are now very polite about it.'),
   curse('warranty-void', 'Weapon Warranty Void', { type: 'loseSlot', slot: 'weapon' }, 'Target discards one weapon.', 'Using it as a weapon voided the warranty.'),
+  curse('seagull-hat', 'A Seagull Stole Your Hat', { type: 'loseSlot', slot: 'head' }, 'Target discards their headgear.', 'It looks better on the seagull, honestly.'),
+  curse('wallet-mimic', 'Your Wallet Is A Mimic', { type: 'loseGold', n: 5 }, 'Target loses up to 5 gold.', 'It was nibbling. You assumed it was purring.'),
+  curse('stage-fright', 'Sudden Stage Fright', { type: 'discardHand', n: 2 }, 'Target discards 2 random cards.', 'Everyone is looking at your hand. Everyone.'),
+  curse('karaoke-compulsion', 'Compulsory Karaoke', { type: 'combatPenalty', n: 3, turns: 1 }, 'Target gets -3 strength on their next turn.', 'They simply must sing. Right now. In combat.'),
 ];
 
 // ---- Races and classes (copies: 2 each) -------------------------------------------------------
@@ -98,6 +111,17 @@ export const ITEMS: Def<ItemCard>[] = [
   item('breadstick', 'The Infinite Breadstick', 'trinket', 1, { rarity: 'rare', flee: 1 }, '+1, +1 escape', 'It is always the same breadstick. It is always nearly gone.'),
   item('goblin-policy', 'Goblin Insurance Policy', 'trinket', 0, { flee: 3, rarity: 'uncommon' }, '+3 escape', 'Covers fire, theft, and acts of Goblin.'),
   item('rabbit-foot', 'Lucky Rabbit\'s Foot', 'trinket', 1, { flee: 1 }, '+1, +1 escape', 'Lucky for you. Less so for the rabbit.'),
+  item('frying-pan', 'Frying Pan of Destiny', 'weapon', 2, { tags: ['metal'] }, '+2. Metal.', 'Destiny sizzles.'),
+  item('baguette', 'Baguette of Justice', 'weapon', 1, { flee: 1 }, '+1, +1 escape', 'Crusty. Righteous. Stale since Tuesday.'),
+  item('novelty-scissors', 'Giant Novelty Scissors', 'weapon', 3, { tags: ['metal', 'big'], hands: 2 }, '+3, two hands. Big, metal.', 'Cuts ribbons and, occasionally, destiny.'),
+  item('bathrobe', 'Bathrobe of Authority', 'armor', 1, { tags: ['magic'] }, '+1. Magic.', 'Nobody argues with a man in a robe.'),
+  item('chainmail-onesie', 'Suspicious Chainmail Onesie', 'armor', 2, { tags: ['metal'] }, '+2. Metal.', 'Zips up the back. Jingles.'),
+  item('colander', 'Colander Helm', 'head', 1, { tags: ['metal'], flee: 1 }, '+1, +1 escape. Metal.', 'Drains spaghetti and sorrow.'),
+  item('wizard-hat', 'Wizard Hat Of Questionable Size', 'head', 2, { tags: ['magic'], rarity: 'uncommon' }, '+2. Magic.', 'Covers your eyes and most of your problems.'),
+  item('traffic-cone', 'Traffic Cone of Valor', 'head', 1, { flee: 1 }, '+1, +1 escape', 'Warns monsters: caution, adventurer.'),
+  item('roller-skates', 'Roller Skates of Regret', 'feet', 1, { flee: 2 }, '+1, +2 escape', 'Excellent for leaving. Terrible for stopping.'),
+  item('pet-rock', 'Pet Rock Named Dwayne', 'trinket', 1, { rarity: 'uncommon' }, '+1', 'Dwayne believes in you. Dwayne cannot move.'),
+  item('coupon-book', 'Cursed Coupon Book', 'trinket', 1, { flee: 1 }, '+1, +1 escape', '10% off your next death.'),
 ];
 
 // ---- Treasure: actions (2 copies each) --------------------------------------------------------
@@ -111,6 +135,9 @@ export const ACTIONS: Def<ActionCard>[] = [
   action('bless-bits', 'Bless Your Bits', { type: 'cleanse' }, 'Remove all your curses.', 'A very specific kind of blessing.'),
   action('sticky-fingers', 'Sticky Fingers', { type: 'steal' }, 'Take a random card from another player\'s hand.', 'It was loose. You were curious.', 'uncommon'),
   action('lucky-level', 'Lucky Day Level Up', { type: 'level' }, 'Gain a level (never reaches 10).', 'Somebody counted wrong in your favor.', 'rare'),
+  action('whoopee-cushion', 'Whoopee Cushion', { type: 'flee', n: -2 }, 'Escape: -2 to the fleeing hero.', 'The sound of failure, but funnier.'),
+  action('pep-talk', 'Pep Talk', { type: 'combat', side: 'hero', n: 1 }, 'Combat: +1 for the hero.', 'You can do it! Probably. Maybe. Go!'),
+  action('angry-mob', 'Angry Mob With Pitchforks', { type: 'combat', side: 'monster', n: 4 }, 'Combat: +4 for the monster.', 'They are not here for the monster.', 'uncommon'),
 ];
 
 export const GOLD: Def<GoldCard>[] = [

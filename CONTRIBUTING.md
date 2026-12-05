@@ -37,7 +37,7 @@ Art lives in `web/art/<card-id>.svg` and is listed in `web/art/manifest.json`.
 
 - Original work only. By submitting art you confirm you made it (or it is CC0) and that it may be shared under the MIT licence of this repository.
 - **No AI-generated art** unless you made substantial original changes and say so in the pull request. The goal is cards with an identifiable personality, not generic fantasy.
-- Style: illustrated medieval bestiary meets silly tabletop manual. Bold ink outlines, flat or lightly hatched colour, parchment-friendly palette, slightly grotesque but funny monsters, one readable silhouette per card.
+- Style: silly Saturday-morning cartoon. Thick ink outlines (`#1b1230`, 3px strokes), flat saturated colour, googly eyes welcome, one readable silhouette per card, a joke in every drawing. Not a poker table, not a serious fantasy painting. Cards already have procedural doodles (`web/art.ts`); hand-made art replaces them per card.
 - Size: SVG, 4:3 landscape (`viewBox="0 0 400 300"`), under 50 KB, no embedded fonts or external links, no raster images.
 
 ## Making a change

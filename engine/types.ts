@@ -138,6 +138,7 @@ export type Phase = 'door' | 'postDoor' | 'combat' | 'charity' | 'over';
 export interface GameState {
   seed: number;
   rng: number;
+  winLevel: number; // 10 normally, 7 in Quick Crawl
   turnNumber: number;
   active: number; // index into players
   phase: Phase;

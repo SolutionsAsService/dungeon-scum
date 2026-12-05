@@ -6,6 +6,11 @@ These rules describe what the engine does today. If the engine and this page dis
 
 Be the first to reach **Level 10**. Levels 1 to 9 can be gained by beating monsters, Lucky Day Level Up cards, or buying a level (6 gold). **Level 10 can only be won by beating a monster.** Nobody is ever eliminated.
 
+## Modes
+
+- **Standard Dungeon**: first to Level 10.
+- **Quick Crawl**: first to Level 7, and every combat win gives one extra level. About 45 turns instead of 80 in bot games.
+
 ## Setup
 
 2 to 6 players, everyone at Level 1 with no race, no class and 0 gold. Each player is dealt 3 Door cards and 2 Treasure cards. Hand limit is 5 (Dwarves hold 6).

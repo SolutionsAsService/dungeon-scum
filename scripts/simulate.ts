@@ -1,10 +1,10 @@
-// Plays N full bot-only games and prints stats. Usage: node scripts/simulate.ts [games] [players]
+// Plays N full bot-only games and prints stats. Usage: node scripts/simulate.ts [games] [players] [winLevel]
 import { apply, awaiting, createGame } from '../engine/game.ts';
 import { PERSONALITIES, chooseAction, chooseOffer } from '../engine/ai.ts';
 import type { GameState } from '../engine/types.ts';
 
-export function playBots(seed: number, players: number, maxSteps = 20000): { state: GameState; steps: number } {
-  let s = createGame({ seed, names: Array.from({ length: players }, (_, i) => PERSONALITIES[i % PERSONALITIES.length].name) });
+export function playBots(seed: number, players: number, maxSteps = 20000, winLevel = 10): { state: GameState; steps: number } {
+  let s = createGame({ seed, winLevel, names: Array.from({ length: players }, (_, i) => PERSONALITIES[i % PERSONALITIES.length].name) });
   const persona = (id: string) => PERSONALITIES[(Number(id.slice(1)) - 1) % PERSONALITIES.length];
   let offered = 0;
   let steps = 0;
@@ -25,11 +25,11 @@ export function playBots(seed: number, players: number, maxSteps = 20000): { sta
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const games = Number(process.argv[2] ?? 50), players = Number(process.argv[3] ?? 4);
+  const games = Number(process.argv[2] ?? 50), players = Number(process.argv[3] ?? 4), win = Number(process.argv[4] ?? 10);
   const wins: Record<string, number> = {};
   let turns = 0, stuck = 0;
   for (let g = 1; g <= games; g++) {
-    const { state } = playBots(g, players);
+    const { state } = playBots(g, players, 20000, win);
     if (state.phase !== 'over') { stuck++; continue; }
     turns += state.turnNumber;
     const w = state.players.find((p) => p.id === state.winner)!;

@@ -3,7 +3,6 @@
 import { BUY_COST, apply } from './game.ts';
 import { canEquip, handLimit, heroSide, heroStrength, itemsToSwap, monsterSide } from './rules.ts';
 import type { Action, Card, GameState, Player } from './types.ts';
-import { MAX_LEVEL } from './types.ts';
 
 export interface Personality {
   id: string;
@@ -51,7 +50,7 @@ function tidy(s: GameState, p: Player): Action | null {
     const lost = swap.reduce((n, x) => n + x.bonus + x.fleeBonus * 0.5, 0);
     if (it.bonus + it.fleeBonus * 0.5 > lost) return { type: 'equip', player: p.id, cardId: it.uid };
   }
-  if (p.gold >= BUY_COST && p.level < MAX_LEVEL - 1) return { type: 'buyLevel', player: p.id };
+  if (p.gold >= BUY_COST && p.level < s.winLevel - 1) return { type: 'buyLevel', player: p.id };
   return null;
 }
 
@@ -94,8 +93,8 @@ function sabotage(s: GameState, p: Player): Action | null {
 
 function threatensVictory(s: GameState): boolean {
   const hero = s.players[s.active];
-  const gain = s.combat!.monsters.reduce((n, m) => n + m.rewardLevels, 0);
-  return hero.level + gain >= MAX_LEVEL;
+  const gain = s.combat!.monsters.reduce((n, m) => n + m.rewardLevels, 0) + (s.winLevel < 10 ? 1 : 0);
+  return hero.level + gain >= s.winLevel;
 }
 
 /** The move a bot makes when the engine is waiting for it. Always returns a legal action. */
