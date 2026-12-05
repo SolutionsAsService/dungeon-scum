@@ -4,7 +4,7 @@ A funny, chaotic, community-built **multiplayer fantasy dungeon card game** for 
 
 Dungeon Scum is **open source and built in the open**. The game is original (its own cards, rules and world), and anyone can add monsters, curses, items, art, rules, bots or netcode. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Play the first slice
+## Play
 
 Needs Node 22.18 or newer. No install step and no dependencies.
 
@@ -14,10 +14,12 @@ cd dungeon-scum
 npm start
 ```
 
-Open <http://localhost:5173>. You sit at a table with 1 to 5 bots (Greedy Goblin, Backstabber, Honorable Knight) and play a full game: doors, combat, equipment, races and classes, temporary alliances, curses, escapes, charity, and victory at Level 10.
+Open <http://localhost:5173>. **Solo tab:** you sit at a table with 1 to 5 bots (Greedy Goblin, Backstabber, Honorable Knight) and play a full game: doors, combat, equipment, races and classes, temporary alliances, curses, escapes, charity, and victory at Level 10 (or Level 7 in Quick Crawl).
+
+**Online tab:** quick match with strangers, or create a table and send friends the room code or invite link (`?room=ABCD`). Fill empty seats with bots, watch as a spectator, rematch, and rejoin after a dropped connection (your seat token lives in the browser). A 45 second turn timer hands an idle seat to autopilot so the table never stalls. Match history is at `/api/history`, open tables at `/api/rooms`.
 
 ```bash
-npm test                  # engine rules tests
+npm test                  # engine, catalog and multiplayer hub tests
 npm run simulate -- 100 4 # 100 bot-only games, 4 players
 npm run catalog           # regenerate docs/CARD_CATALOG.md
 ```
@@ -26,8 +28,8 @@ npm run catalog           # regenerate docs/CARD_CATALOG.md
 
 | Done | Not yet (up for grabs) |
 | --- | --- |
-| Deterministic, seeded rules engine, server-authoritative by design | Real multiplayer: rooms, WebSockets, reconnect, spectators |
-| Full turn loop: door, look for trouble, loot, charity | Persistent profiles, match history, matchmaking |
+| Deterministic, seeded rules engine, server-authoritative by design | Accounts and persistent profiles, ranked play, chat and emotes |
+| Full turn loop: door, look for trouble, loot, charity | Match history survives restarts, skill-based matchmaking |
 | Combat with a shown strength sum, helpers and bribes, sabotage window, escape rolls and Bad Stuff | Events and special encounters, secret objectives, counter cards |
 | 60 monsters, 111 items, 54 curses, 42 action cards, 31 events, 10 races, 8 classes (every master-prompt card target met) | The rest of the card list (see [CARD_CATALOG](docs/CARD_CATALOG.md)) |
 | Hidden information: each seat only receives `viewFor(state, seat)` | Hand-made card art, music, drag and drop |

@@ -36,6 +36,19 @@ over (someone reached Level 10 in combat)
 
 `awaiting(state)` lists the seats the engine is waiting for. Outside the response window that is only the active player; inside it, everyone who has not passed.
 
-## Where multiplayer goes
+## Multiplayer
 
-The plan for the next big slice: a Node WebSocket server that holds the `GameState`, accepts `Action` messages tagged with the authenticated seat, runs `apply`, and broadcasts `viewFor(state, seat)` to each connection. Reconnect is then "send the seat its view again". Persistence stores `seed` plus the action list (replayable) or periodic snapshots. See the multiplayer item in CONTRIBUTING.md.
+```
+browser  <--JSON over WebSocket-->  server.mjs  -->  server/ws.ts (RFC 6455 frames)  -->  server/hub.ts  -->  engine
+```
+
+- `server/hub.ts` is transport-free. A connection is anything with `send(string)` and `close()`; timers are injected. `test/hub.test.ts` drives it with fake connections and a fake clock.
+- The hub holds the `GameState`. A client only ever sends `{t:'action', action}`; the hub checks the action's `player` is the sender's seat, runs `apply`, and sends every connection `viewFor(state, seat)`. Opponents' hands, decks and the RNG never leave the server.
+- **Messages in:** `hello{name,token?}`, `create{winLevel,bots,public}`, `join{code}`, `quick`, `rooms`, `history`, `ready`, `addBot`, `removeBot`, `mode`, `visibility`, `start`, `action`, `rematch`, `leave`. **Out:** `welcome{token}`, `room`, `view`, `rooms`, `history`, `refused`, `error`, `left`.
+- **Reconnect:** `hello` with the stored token re-attaches the session to its seat and resends room and view.
+- **Bots and absent players:** after every action the hub lets bot seats (and seats whose human is offline) act through `engine/ai.ts` until a connected human is needed.
+- **Turn timer:** when a human is awaited, a turn timer (45 s) is armed. On expiry autopilot plays that seat once and the log says so.
+- **Leaving mid-game** hands that hero to a bot; the host moves to the next human. Empty rooms are deleted.
+- **Spectators** join a started or full room, get a view with no hand, and cannot act.
+- Match results go into an in-memory history (lost on restart). Persistence, accounts and ranked play are open for contributors: store `seed` plus the action list (replayable), or snapshots.
+- Known limits: one process, no rate limiting, no authentication beyond the seat token. Put it behind a reverse proxy that terminates TLS before exposing it.

@@ -15,10 +15,10 @@ Read [README.md](README.md) first, then play a game with `npm start`. Everything
 | Bots | New personalities, or smarter play, in `engine/ai.ts`. Measure with `npm run simulate`. | TypeScript |
 | UI | Animations, drag and drop, hover previews, accessibility, mobile layout. | HTML, CSS, TypeScript |
 | Sound | Playful card, combat and tavern sounds that are CC0 or your own. | Audio |
-| Multiplayer | A WebSocket server around `apply()` and `viewFor()`: rooms, room codes, reconnect, turn timers, spectators. See [ARCHITECTURE](docs/ARCHITECTURE.md#where-multiplayer-goes). | Node, networking |
+| Multiplayer | Rooms, reconnect, timers and spectators exist (`server/`). Next: persistence, accounts, rate limiting, chat, ranked play, a hosted instance. See [ARCHITECTURE](docs/ARCHITECTURE.md#multiplayer). | Node, networking |
 | Docs | Keep `docs/` accurate and clear. | Writing |
 
-Big items (multiplayer, persistence, new modes) should start as an issue so we agree on the approach before you build. Cards, fixes and docs can go straight to a pull request.
+Big items (persistence, accounts, new modes) should start as an issue so we agree on the approach before you build. Cards, fixes and docs can go straight to a pull request.
 
 ## What makes a good Dungeon Scum card
 

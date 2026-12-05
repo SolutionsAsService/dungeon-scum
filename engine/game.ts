@@ -2,6 +2,7 @@
 // A server runs apply() and never trusts a client for outcomes; the browser slice runs the same function locally.
 import { buildDoorDeck, buildTreasureDeck } from './cards.ts';
 import { canEquip, charityRecipient, escapeTarget, fleeTax, handLimit, heroWins, itemsToSwap, heroSide, monsterSide } from './rules.ts';
+import type { Breakdown } from './rules.ts';
 import type { Action, BadStuff, Card, Combat, CurseEffect, GameState, ItemCard, MonsterCard, Player, Result } from './types.ts';
 import { MAX_LEVEL } from './types.ts';
 
@@ -400,12 +401,15 @@ export function apply(state: GameState, a: Action): Result {
 }
 
 // ---- what a player is allowed to see ---------------------------------------------------------
-export interface PlayerView extends Omit<Player, 'hand'> { hand: Card[]; handCount: number }
+export interface PlayerView extends Omit<Player, 'hand'> { hand: Card[]; handCount: number; handLimit: number }
 export interface GameView extends Omit<GameState, 'players' | 'doorDeck' | 'treasureDeck' | 'doorDiscard' | 'treasureDiscard' | 'rng' | 'seed'> {
   me: string;
   players: PlayerView[];
   doorDeckCount: number;
   treasureDeckCount: number;
+  awaiting: string[];
+  /** Strength sums computed by the engine, so a client never has to (it lacks the hidden cards). */
+  combatInfo: { hero: Breakdown; monster: Breakdown; escapeTarget: number; fleeTax: number } | null;
 }
 /** Redacted copy of the state for one seat: opponents' hands, the decks and the RNG stay on the server. */
 export function viewFor(s: GameState, playerId: string): GameView {
@@ -415,6 +419,8 @@ export function viewFor(s: GameState, playerId: string): GameView {
     me: playerId,
     doorDeckCount: doorDeck.length + doorDiscard.length,
     treasureDeckCount: treasureDeck.length + treasureDiscard.length,
-    players: players.map((p) => ({ ...p, hand: p.id === playerId ? p.hand : [], handCount: p.hand.length })),
+    awaiting: awaiting(s),
+    combatInfo: s.combat ? { hero: heroSide(s, s.combat), monster: monsterSide(s, s.combat), escapeTarget: escapeTarget(s, s.combat), fleeTax: fleeTax(s.combat) } : null,
+    players: players.map((p) => ({ ...p, hand: p.id === playerId ? p.hand : [], handCount: p.hand.length, handLimit: handLimit(p) })),
   });
 }
